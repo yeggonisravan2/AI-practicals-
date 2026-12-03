@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sudoku Solver</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-page: #f6f5f2;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f1f0ec;
+            --bg-hover: #eae8e2;
+
+            --ink-primary: #18181b;
+            --ink-secondary: #52525b;
+            --ink-muted: #71717a;
+
+            --border-subtle: #e4e4e7;
+            --border-cell: #d4d4d8;
+            --border-strong: #18181b;
+
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --accent-soft: #eff6ff;
+            --accent-peer: #f3f4f6;
+            --accent-match: #dbeafe;
+            --accent-focus: #bfdbfe;
+
+            --solved-ink: #2563eb;
+
+            --danger-bg: #fef2f2;
+            --danger-border: #fecaca;
+            --danger-ink: #dc2626;
+
+            --success-bg: #f0fdf4;
+            --success-border: #bbf7d0;
+            --success-ink: #15803d;
+
+            --warn-bg: #fffbeb;
+            --warn-border: #fde68a;
+            --warn-ink: #b45309;
+
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(24, 24, 27, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-page);
+            color: var(--ink-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1.25rem;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .app-shell {
+            width: 100%;
+            max-width: 860px;
+        }
+
+        /* Header */
+        .app-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-subtle);
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: baseline;
+            gap: 0.75rem;
+        }
+
+        .brand h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            color: var(--ink-primary);
+        }
+
+        .brand-tag {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--ink-muted);
+            letter-spacing: 0.02em;
+        }
+
+        .legend {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 0.8125rem;
+            color: var(--ink-secondary);
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+        }
+
+        .legend-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .legend-dot.given { background-color: var(--ink-primary); }
+        .legend-dot.solved { background-color: var(--solved-ink); }
+
+        /* Main Workspace */
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 468px) minmax(260px, 1fr);
+            gap: 2rem;
+            align-items: start;
+        }
+
+        /* Board Card */
+        .board-card {
+            background: var(--bg-surface);
+            padding: 1.25rem;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-subtle);
+            box-shadow: var(--shadow-card);
+        }
+
+        .sudoku-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border: 2px solid var(--border-strong);
+            border-radius: 4px;
+            overflow: hidden;
+            background: var(--bg-surface);
+        }
+
+        .cell {
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-right: 1px solid var(--border-cell);
+            border-bottom: 1px solid var(--border-cell);
+            background: var(--bg-surface);
+            color: var(--ink-primary);
+            font-family: inherit;
+            font-size: clamp(1.15rem, 2.8vw, 1.55rem);
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            text-align: center;
+            outline: none;
+            caret-color: transparent;
+            cursor: pointer;
+            transition: background-color 0.12s ease, color 0.12s ease;
+            padding: 0;
+        }
+
+        /* 3x3 Subgrid Borders */
+        .cell[data-col="2"],
+        .cell[data-col="5"] {
+            border-right: 2px solid var(--border-strong);
+        }
+
+        .cell[data-col="8"] {
+            border-right: none;
+        }
+
+        .cell[data-row="2"],
+        .cell[data-row="5"] {
+            border-bottom: 2px solid var(--border-strong);
+        }
+
+        .cell[data-row="8"] {
+            border-bottom: none;
+        }
+
+        /* Cell States */
+        .cell.is-peer {
+            background-color: var(--accent-peer);
+        }
+
+        .cell.is-same-value {
+            background-color: var(--accent-match);
+        }
+
+        .cell:focus,
+        .cell.is-selected {
+            background-color: var(--accent-focus);
+        }
+
+        .cell.is-solved {
+            color: var(--solved-ink);
+            font-weight: 500;
+            animation: cellReveal 0.22s ease-out;
+        }
+
+        .cell.is-invalid {
+            background-color: var(--danger-bg) !important;
+            color: var(--danger-ink) !important;
+            box-shadow: inset 0 0 0 1.5px var(--danger-ink);
+        }
+
+        @keyframes cellReveal {
+            from { opacity: 0.2; transform: scale(0.88); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Side Control Panel */
+        .panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .panel-section {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 1.125rem;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+        }
+
+        .section-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-muted);
+            margin-bottom: 0.75rem;
+        }
+
+        /* Status Banner */
+        .status-banner {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.625rem;
+            padding: 0.75rem 0.875rem;
+            border-radius: var(--radius-md);
+            font-size: 0.875rem;
+            line-height: 1.4;
+            font-weight: 500;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-surface);
+            color: var(--ink-secondary);
+            transition: all 0.15s ease;
+        }
+
+        .status-banner svg {
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .status-banner.solved {
+            background: var(--success-bg);
+            border-color: var(--success-border);
+            color: var(--success-ink);
+        }
+
+        .status-banner.partial {
+            background: var(--warn-bg);
+            border-color: var(--warn-border);
+            color: var(--warn-ink);
+        }
+
+        .status-banner.error {
+            background: var(--danger-bg);
+            border-color: var(--danger-border);
+            color: var(--danger-ink);
+        }
+
+        /* Primary & Secondary Buttons */
+        .action-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 0.625rem;
+        }
+
+        .action-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.625rem;
+        }
+
+        button {
+            font-family: inherit;
+            cursor: pointer;
+            border: none;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.08s ease;
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        button:disabled {
+            opacity: 0.48;
+            cursor: not-allowed;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            padding: 0.6875rem 1rem;
+            border-radius: var(--radius-md);
+        }
+
+        .btn-primary {
+            background: var(--ink-primary);
+            color: #ffffff;
+            width: 100%;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #27272a;
+        }
+
+        .btn-secondary {
+            background: var(--bg-surface);
+            color: var(--ink-primary);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: var(--bg-subtle);
+            border-color: #d4d4d8;
+        }
+
+        /* Segmented Difficulty Control */
+        .segmented {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            background: var(--bg-subtle);
+            padding: 3px;
+            border-radius: var(--radius-md);
+            gap: 3px;
+        }
+
+        .seg-btn {
+            background: transparent;
+            color: var(--ink-secondary);
+            font-size: 0.8125rem;
+            font-weight: 500;
+            padding: 0.45rem 0.5rem;
+            border-radius: 7px;
+        }
+
+        .seg-btn:hover {
+            color: var(--ink-primary);
+        }
+
+        .seg-btn.active {
+            background: var(--bg-surface);
+            color: var(--ink-primary);
+            font-weight: 600;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Number Pad */
+        .numpad {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.5rem;
+        }
+
+        .num-btn {
+            aspect-ratio: 1.15 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-subtle);
+            color: var(--ink-primary);
+            font-size: 1rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            border-radius: var(--radius-sm);
+            border: 1px solid transparent;
+        }
+
+        .num-btn:hover {
+            background: var(--bg-hover);
+            border-color: var(--border-cell);
+        }
+
+        .num-btn.erase {
+            color: var(--ink-secondary);
+        }
+
+        .kbd-hint {
+            margin-top: 0.875rem;
+            font-size: 0.75rem;
+            color: var(--ink-muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        kbd {
+            font-family: inherit;
+            font-size: 0.7rem;
+            font-weight: 500;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-subtle);
+            border-radius: 4px;
+            padding: 1px 5px;
+            color: var(--ink-secondary);
+        }
+
+        /* Responsive */
+        @media (max-width: 760px) {
+            body {
+                padding: 1.25rem 0.875rem;
+                justify-content: flex-start;
+            }
+
+            .workspace {
+                grid-template-columns: 1fr;
+                gap: 1.25rem;
+            }
+
+            .board-card {
+                padding: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="app-shell">
+        <header class="app-header">
+            <div class="brand">
+                <h1>Sudoku</h1>
+                <span class="brand-tag">Constraint Propagation Engine</span>
+            </div>
+            <div class="legend" aria-label="Number color key">
+                <span class="legend-item"><span class="legend-dot given"></span>Given</span>
+                <span class="legend-item"><span class="legend-dot solved"></span>Solved</span>
+            </div>
+        </header>
+
+        <div class="workspace">
+            <section class="board-card" aria-label="Sudoku board">
+                <div class="sudoku-grid" id="grid" role="grid"></div>
+            </section>
+
+            <aside class="panel">
+                <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    <span id="status-text">Enter clues or load a sample puzzle to begin.</span>
+                </div>
+
+                <div class="panel-section">
+                    <div class="section-label">Actions</div>
+                    <div class="action-stack">
+                        <button class="btn btn-primary" id="solve-btn" onclick="solveSudoku()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                            </svg>
+                            <span id="solve-btn-label">Solve Puzzle</span>
+                        </button>
+                        <div class="action-row">
+                            <button class="btn btn-secondary" id="reset-solved-btn" onclick="resetSolved()" disabled>
+                                Reset Solved
+                            </button>
+                            <button class="btn btn-secondary" onclick="clearGrid()">
+                                Clear Board
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <div class="section-label">Sample Puzzles</div>
+                    <div class="segmented" role="group" aria-label="Load sample difficulty">
+                        <button class="seg-btn" data-sample="easy" onclick="loadSample('easy')">Easy</button>
+                        <button class="seg-btn" data-sample="medium" onclick="loadSample('medium')">Medium</button>
+                        <button class="seg-btn" data-sample="hard" onclick="loadSample('hard')">Hard</button>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <div class="section-label">Input Pad</div>
+                    <div class="numpad" aria-label="Number keypad">
+                        <button class="num-btn" onclick="inputNumber(1)">1</button>
+                        <button class="num-btn" onclick="inputNumber(2)">2</button>
+                        <button class="num-btn" onclick="inputNumber(3)">3</button>
+                        <button class="num-btn" onclick="inputNumber(4)">4</button>
+                        <button class="num-btn" onclick="inputNumber(5)">5</button>
+                        <button class="num-btn" onclick="inputNumber(6)">6</button>
+                        <button class="num-btn" onclick="inputNumber(7)">7</button>
+                        <button class="num-btn" onclick="inputNumber(8)">8</button>
+                        <button class="num-btn" onclick="inputNumber(9)">9</button>
+                        <button class="num-btn erase" onclick="inputNumber(0)" title="Erase cell" aria-label="Erase cell">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
+                                <line x1="18" y1="9" x2="12" y2="15"></line>
+                                <line x1="12" y1="9" x2="18" y2="15"></line>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="kbd-hint">
+                        <span>Navigate with <kbd>&larr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&rarr;</kbd></span>
+                        <span>Clear <kbd>Del</kbd></span>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <script>
+        const gridElement = document.getElementById('grid');
+        const statusBanner = document.getElementById('status-banner');
+        const statusText = document.getElementById('status-text');
+        const solveBtn = document.getElementById('solve-btn');
+        const solveBtnLabel = document.getElementById('solve-btn-label');
+        const resetSolvedBtn = document.getElementById('reset-solved-btn');
+
+        let selectedCell = { r: 0, c: 0 };
+
+        const samples = {
+            easy: [
+                [5, 3, 0, 0, 7, 0, 0, 0, 0],
+                [6, 0, 0, 1, 9, 5, 0, 0, 0],
+                [0, 9, 8, 0, 0, 0, 0, 6, 0],
+                [8, 0, 0, 0, 6, 0, 0, 0, 3],
+                [4, 0, 0, 8, 0, 3, 0, 0, 1],
+                [7, 0, 0, 0, 2, 0, 0, 0, 6],
+                [0, 6, 0, 0, 0, 0, 2, 8, 0],
+                [0, 0, 0, 4, 1, 9, 0, 0, 5],
+                [0, 0, 0, 0, 8, 0, 0, 7, 9]
+            ],
+            medium: [
+                [0, 0, 0, 0, 0, 0, 0, 1, 2],
+                [0, 0, 0, 0, 3, 5, 0, 0, 0],
+                [0, 0, 0, 6, 0, 0, 0, 7, 0],
+                [7, 0, 0, 0, 0, 0, 3, 0, 0],
+                [0, 0, 0, 4, 0, 0, 8, 0, 0],
+                [1, 0, 0, 0, 0, 0, 0, 0, 0],
+                [0, 0, 0, 1, 2, 0, 0, 0, 0],
+                [0, 8, 0, 0, 0, 0, 0, 4, 0],
+                [0, 5, 0, 0, 0, 0, 6, 0, 0]
+            ],
+            hard: [
+                [0, 0, 0, 0, 0, 0, 0, 0, 0],
+                [0, 0, 8, 0, 0, 0, 0, 4, 0],
+                [0, 0, 0, 0, 0, 0, 0, 0, 0],
+                [0, 0, 0, 0, 0, 6, 0, 0, 0],
+                [0, 0, 0, 0, 0, 0, 0, 0, 0],
+                [0, 0, 0, 0, 0, 0, 0, 0, 0],
+                [2, 0, 0, 0, 0, 0, 0, 0, 0],
+                [0, 0, 0, 0, 0, 0, 2, 0, 0],
+                [0, 0, 0, 0, 0, 0, 0, 0, 0]
+            ]
+        };
+
+        function getCell(r, c) {
+            return document.getElementById(`cell-${r}-${c}`);
+        }
+
+        function initGrid() {
+            gridElement.innerHTML = '';
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.inputMode = 'numeric';
+                    input.maxLength = 1;
+                    input.autocomplete = 'off';
+                    input.id = `cell-${r}-${c}`;
+                    input.className = 'cell';
+                    input.dataset.row = r;
+                    input.dataset.col = c;
+                    input.setAttribute('aria-label', `Row ${r + 1}, Column ${c + 1}`);
+
+                    input.addEventListener('focus', () => selectCell(r, c));
+                    input.addEventListener('keydown', (e) => handleKeyDown(e, r, c));
+                    input.addEventListener('input', (e) => handleInput(e, r, c));
+
+                    gridElement.appendChild(input);
+                }
+            }
+        }
+
+        function selectCell(r, c) {
+            selectedCell = { r, c };
+            updateHighlights();
+        }
+
+        function updateHighlights() {
+            const { r: selR, c: selC } = selectedCell;
+            const activeVal = getCell(selR, selC)?.value || '';
+            const selBoxR = Math.floor(selR / 3);
+            const selBoxC = Math.floor(selC / 3);
+
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const cell = getCell(r, c);
+                    cell.classList.remove('is-selected', 'is-peer', 'is-same-value');
+
+                    if (r === selR && c === selC) {
+                        cell.classList.add('is-selected');
+                    } else if (
+                        r === selR ||
+                        c === selC ||
+                        (Math.floor(r / 3) === selBoxR && Math.floor(c / 3) === selBoxC)
+                    ) {
+                        cell.classList.add('is-peer');
+                    }
+
+                    if (activeVal && cell.value === activeVal && !(r === selR && c === selC)) {
+                        cell.classList.add('is-same-value');
+                    }
+                }
+            }
+        }
+
+        function handleKeyDown(e, r, c) {
+            if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                getCell((r + 8) % 9, c).focus();
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                getCell((r + 1) % 9, c).focus();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                getCell(r, (c + 8) % 9).focus();
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                getCell(r, (c + 1) % 9).focus();
+            } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                e.preventDefault();
+                setCellValue(r, c, '', false);
+            } else if (/^[1-9]$/.test(e.key)) {
+                e.preventDefault();
+                setCellValue(r, c, e.key, false);
+            }
+        }
+
+        function handleInput(e, r, c) {
+            const cleaned = e.target.value.replace(/[^1-9]/g, '').slice(-1);
+            setCellValue(r, c, cleaned, false);
+        }
+
+        function setCellValue(r, c, val, isSolved) {
+            const cell = getCell(r, c);
+            cell.value = val;
+            cell.classList.toggle('is-solved', Boolean(val) && isSolved);
+            clearSampleSelection();
+            validateGrid();
+            updateHighlights();
+            updateResetButtonState();
+        }
+
+        function inputNumber(num) {
+            const { r, c } = selectedCell;
+            setCellValue(r, c, num === 0 ? '' : String(num), false);
+            getCell(r, c).focus();
+        }
+
+        function validateGrid() {
+            const grid = getGridData();
+            const invalidCells = new Set();
+
+            document.querySelectorAll('.cell').forEach(cell => cell.classList.remove('is-invalid'));
+
+            function checkGroup(cells) {
+                const seen = {};
+                cells.forEach(({ r, c }) => {
+                    const val = grid[r][c];
+                    if (val !== 0) {
+                        if (!seen[val]) seen[val] = [];
+                        seen[val].push(`${r}-${c}`);
+                    }
+                });
+                Object.values(seen).forEach(coords => {
+                    if (coords.length > 1) {
+                        coords.forEach(id => invalidCells.add(id));
+                    }
+                });
+            }
+
+            for (let i = 0; i < 9; i++) {
+                const row = [];
+                const col = [];
+                for (let j = 0; j < 9; j++) {
+                    row.push({ r: i, c: j });
+                    col.push({ r: j, c: i });
+                }
+                checkGroup(row);
+                checkGroup(col);
+            }
+
+            for (let boxR = 0; boxR < 3; boxR++) {
+                for (let boxC = 0; boxC < 3; boxC++) {
+                    const box = [];
+                    for (let i = 0; i < 3; i++) {
+                        for (let j = 0; j < 3; j++) {
+                            box.push({ r: boxR * 3 + i, c: boxC * 3 + j });
+                        }
+                    }
+                    checkGroup(box);
+                }
+            }
+
+            invalidCells.forEach(id => {
+                document.getElementById(`cell-${id}`).classList.add('is-invalid');
+            });
+
+            if (invalidCells.size > 0) {
+                setStatus('Conflicting digits detected. Fix highlighted cells before solving.', 'error');
+            }
+
+            return invalidCells.size === 0;
+        }
+
+        function setStatus(message, type = 'neutral') {
+            statusBanner.className = `status-banner ${type === 'neutral' ? '' : type}`.trim();
+            statusText.textContent = message;
+        }
+
+        function getGridData() {
+            const grid = [];
+            for (let r = 0; r < 9; r++) {
+                const row = [];
+                for (let c = 0; c < 9; c++) {
+                    const val = getCell(r, c).value;
+                    row.push(val ? parseInt(val, 10) : 0);
+                }
+                grid.push(row);
+            }
+            return grid;
+        }
+
+        function setGridData(gridDataArray, markNewAsSolved = false) {
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const cell = getCell(r, c);
+                    const wasEmpty = !cell.value;
+                    const newVal = gridDataArray[r][c] === 0 ? '' : String(gridDataArray[r][c]);
+                    cell.value = newVal;
+
+                    if (markNewAsSolved) {
+                        if (wasEmpty && newVal) {
+                            cell.classList.add('is-solved');
+                        }
+                    } else {
+                        cell.classList.remove('is-solved');
+                    }
+                }
+            }
+            validateGrid();
+            updateHighlights();
+            updateResetButtonState();
+        }
+
+        function updateResetButtonState() {
+            const hasSolved = document.querySelector('.cell.is-solved') !== null;
+            resetSolvedBtn.disabled = !hasSolved;
+        }
+
+        function clearSampleSelection() {
+            document.querySelectorAll('.seg-btn').forEach(btn => btn.classList.remove('active'));
+        }
+
+        function resetSolved() {
+            document.querySelectorAll('.cell.is-solved').forEach(cell => {
+                cell.value = '';
+                cell.classList.remove('is-solved');
+            });
+            validateGrid();
+            updateHighlights();
+            updateResetButtonState();
+            setStatus('Cleared solved cells. Your original clues remain.', 'neutral');
+        }
+
+        function clearGrid() {
+            setGridData(Array.from({ length: 9 }, () => Array(9).fill(0)), false);
+            clearSampleSelection();
+            setStatus('Board cleared. Enter clues or pick a sample puzzle.', 'neutral');
+        }
+
+        function loadSample(difficulty) {
+            setGridData(samples[difficulty], false);
+            clearSampleSelection();
+            document.querySelector(`.seg-btn[data-sample="${difficulty}"]`).classList.add('active');
+            const label = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+            setStatus(`${label} sample loaded. Click Solve Puzzle to run the engine.`, 'neutral');
+        }
+
+        async function solveSudoku() {
+            if (!validateGrid()) {
+                return;
+            }
+
+            const grid = getGridData();
+            solveBtn.disabled = true;
+            solveBtnLabel.textContent = 'Solving...';
+
+            try {
+                const response = await fetch('/api/solve', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ grid })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    setGridData(data.grid, true);
+                    setStatus(data.message, data.status);
+                } else {
+                    setStatus(data.message || data.error || 'Unable to solve puzzle.', 'error');
+                }
+            } catch (error) {
+                setStatus('Could not reach the server. Verify Flask is running.', 'error');
+            } finally {
+                solveBtn.disabled = false;
+                solveBtnLabel.textContent = 'Solve Puzzle';
+            }
+        }
+
+        initGrid();
+        selectCell(0, 0);
+    </script>
+</body>
+</html>

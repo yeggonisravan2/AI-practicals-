@@ -1,0 +1,486 @@
+{% extends 'base.html' %}
+
+{% block title %}Patient Assessment — MedPredict{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        margin-bottom: 28px;
+    }
+
+    .eyebrow {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--accent);
+        margin-bottom: 6px;
+    }
+
+    .page-title {
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin: 0 0 6px;
+        color: var(--text-primary);
+    }
+
+    .page-subtitle {
+        margin: 0;
+        color: var(--text-secondary);
+        font-size: 14px;
+        max-width: 620px;
+    }
+
+    .assessment-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.85fr);
+        gap: 24px;
+        align-items: start;
+    }
+
+    @media (max-width: 860px) {
+        .assessment-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .form-panel {
+        padding: 28px;
+    }
+
+    .field-group {
+        padding-bottom: 24px;
+        margin-bottom: 24px;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .field-group:last-of-type {
+        border-bottom: none;
+        margin-bottom: 8px;
+        padding-bottom: 12px;
+    }
+
+    .field-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 12px;
+    }
+
+    .field-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .step-num {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        color: var(--text-muted);
+        background: var(--bg-subtle);
+        padding: 2px 6px;
+        border-radius: 4px;
+    }
+
+    .field-hint {
+        font-size: 12px;
+        color: var(--text-muted);
+    }
+
+    /* Radio Card Grids */
+    .option-grid {
+        display: grid;
+        gap: 10px;
+    }
+
+    .option-grid.cols-3 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .option-grid.cols-2 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    @media (max-width: 560px) {
+        .option-grid.cols-3,
+        .option-grid.cols-2 {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .option-card {
+        position: relative;
+        display: block;
+        cursor: pointer;
+    }
+
+    .option-card input[type="radio"] {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+    }
+
+    .option-surface {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 13px 14px;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        background: var(--bg-surface);
+        transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .option-card:hover .option-surface {
+        border-color: var(--border-strong);
+        background: #fcfcfd;
+    }
+
+    .option-card input[type="radio"]:focus-visible + .option-surface {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    .option-card input[type="radio"]:checked + .option-surface {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .option-title {
+        font-weight: 600;
+        font-size: 13.5px;
+        color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .option-check {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 1.5px solid var(--border-strong);
+        display: inline-grid;
+        place-items: center;
+        transition: all 0.15s ease;
+        flex-shrink: 0;
+    }
+
+    .option-card input[type="radio"]:checked + .option-surface .option-check {
+        border-color: var(--accent);
+        background: var(--accent);
+    }
+
+    .option-card input[type="radio"]:checked + .option-surface .option-check::after {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #ffffff;
+    }
+
+    .option-desc {
+        font-size: 12px;
+        color: var(--text-muted);
+    }
+
+    /* Sidebar Summary */
+    .summary-panel {
+        padding: 22px;
+        position: sticky;
+        top: 84px;
+    }
+
+    .summary-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .summary-title {
+        font-size: 13px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-secondary);
+        margin: 0;
+    }
+
+    .progress-count {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--accent);
+    }
+
+    .summary-list {
+        list-style: none;
+        margin: 0 0 20px;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .summary-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 13px;
+    }
+
+    .summary-key {
+        color: var(--text-muted);
+    }
+
+    .summary-val {
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    .summary-val.empty {
+        color: #94a3b8;
+        font-weight: 400;
+    }
+
+    .model-note {
+        margin-top: 16px;
+        padding: 12px 14px;
+        background: var(--bg-subtle);
+        border-radius: var(--radius-md);
+        font-size: 12px;
+        color: var(--text-secondary);
+        line-height: 1.5;
+    }
+
+    .model-note strong {
+        color: var(--text-primary);
+        display: block;
+        margin-bottom: 2px;
+    }
+
+    .submit-row {
+        margin-top: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .btn-full {
+        width: 100%;
+        padding: 12px 18px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="eyebrow">Clinical Intake &amp; Inference</div>
+    <h1 class="page-title">Patient Risk Assessment</h1>
+    <p class="page-subtitle">Select the four observed clinical and lifestyle parameters below to compute posterior disease probability using the Bayesian Network.</p>
+</div>
+
+<form id="assessmentForm" action="/predict" method="POST">
+    <div class="assessment-grid">
+        <!-- Left: Structured Intake Form -->
+        <div class="panel form-panel">
+            <!-- 01 Age -->
+            <div class="field-group">
+                <div class="field-header">
+                    <span class="field-label"><span class="step-num">01</span> Age Category</span>
+                    <span class="field-hint">Demographic baseline</span>
+                </div>
+                <div class="option-grid cols-3">
+                    <label class="option-card">
+                        <input type="radio" name="age" value="Young" required>
+                        <span class="option-surface">
+                            <span class="option-title">Young <span class="option-check"></span></span>
+                            <span class="option-desc">Under 35 years</span>
+                        </span>
+                    </label>
+                    <label class="option-card">
+                        <input type="radio" name="age" value="Adult">
+                        <span class="option-surface">
+                            <span class="option-title">Adult <span class="option-check"></span></span>
+                            <span class="option-desc">35 – 55 years</span>
+                        </span>
+                    </label>
+                    <label class="option-card">
+                        <input type="radio" name="age" value="Senior">
+                        <span class="option-surface">
+                            <span class="option-title">Senior <span class="option-check"></span></span>
+                            <span class="option-desc">Over 55 years</span>
+                        </span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 02 Blood Pressure -->
+            <div class="field-group">
+                <div class="field-header">
+                    <span class="field-label"><span class="step-num">02</span> Blood Pressure</span>
+                    <span class="field-hint">Resting systolic / diastolic</span>
+                </div>
+                <div class="option-grid cols-3">
+                    <label class="option-card">
+                        <input type="radio" name="blood_pressure" value="Normal" required>
+                        <span class="option-surface">
+                            <span class="option-title">Normal <span class="option-check"></span></span>
+                            <span class="option-desc">&lt; 120 / 80 mmHg</span>
+                        </span>
+                    </label>
+                    <label class="option-card">
+                        <input type="radio" name="blood_pressure" value="High">
+                        <span class="option-surface">
+                            <span class="option-title">High <span class="option-check"></span></span>
+                            <span class="option-desc">130 – 139 mmHg</span>
+                        </span>
+                    </label>
+                    <label class="option-card">
+                        <input type="radio" name="blood_pressure" value="Very High">
+                        <span class="option-surface">
+                            <span class="option-title">Very High <span class="option-check"></span></span>
+                            <span class="option-desc">&ge; 140 / 90 mmHg</span>
+                        </span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 03 Exercise -->
+            <div class="field-group">
+                <div class="field-header">
+                    <span class="field-label"><span class="step-num">03</span> Regular Exercise</span>
+                    <span class="field-hint">Weekly physical activity</span>
+                </div>
+                <div class="option-grid cols-2">
+                    <label class="option-card">
+                        <input type="radio" name="exercise" value="Yes" required>
+                        <span class="option-surface">
+                            <span class="option-title">Active <span class="option-check"></span></span>
+                            <span class="option-desc">Regular weekly exercise</span>
+                        </span>
+                    </label>
+                    <label class="option-card">
+                        <input type="radio" name="exercise" value="No">
+                        <span class="option-surface">
+                            <span class="option-title">Sedentary <span class="option-check"></span></span>
+                            <span class="option-desc">Minimal regular activity</span>
+                        </span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 04 Smoking -->
+            <div class="field-group">
+                <div class="field-header">
+                    <span class="field-label"><span class="step-num">04</span> Smoking Habit</span>
+                    <span class="field-hint">Current tobacco exposure</span>
+                </div>
+                <div class="option-grid cols-2">
+                    <label class="option-card">
+                        <input type="radio" name="smoking" value="No" required>
+                        <span class="option-surface">
+                            <span class="option-title">Non-Smoker <span class="option-check"></span></span>
+                            <span class="option-desc">No current tobacco use</span>
+                        </span>
+                    </label>
+                    <label class="option-card">
+                        <input type="radio" name="smoking" value="Yes">
+                        <span class="option-surface">
+                            <span class="option-title">Smoker <span class="option-check"></span></span>
+                            <span class="option-desc">Active tobacco use</span>
+                        </span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Live Evidence Summary & Submit -->
+        <aside class="panel summary-panel">
+            <div class="summary-header">
+                <h2 class="summary-title">Evidence Summary</h2>
+                <span class="progress-count mono" id="progressCount">0 / 4</span>
+            </div>
+
+            <ul class="summary-list">
+                <li class="summary-item">
+                    <span class="summary-key">Age Category</span>
+                    <span class="summary-val empty" id="sum-age">Not selected</span>
+                </li>
+                <li class="summary-item">
+                    <span class="summary-key">Blood Pressure</span>
+                    <span class="summary-val empty" id="sum-blood_pressure">Not selected</span>
+                </li>
+                <li class="summary-item">
+                    <span class="summary-key">Regular Exercise</span>
+                    <span class="summary-val empty" id="sum-exercise">Not selected</span>
+                </li>
+                <li class="summary-item">
+                    <span class="summary-key">Smoking Habit</span>
+                    <span class="summary-val empty" id="sum-smoking">Not selected</span>
+                </li>
+            </ul>
+
+            <div class="submit-row">
+                <button type="submit" id="submitBtn" class="btn btn-primary btn-full" disabled>
+                    Generate Risk Report
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="model-note">
+                <strong>Inference Method</strong>
+                Exact posterior probabilities are computed via Variable Elimination over a 5-node Discrete Bayesian Network, paired with a historical $\chi^2$ independence test.
+            </div>
+        </aside>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const form = document.getElementById('assessmentForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const progressCount = document.getElementById('progressCount');
+    const fields = ['age', 'blood_pressure', 'exercise', 'smoking'];
+
+    const displayMap = {
+        exercise: { 'Yes': 'Active (Yes)', 'No': 'Sedentary (No)' },
+        smoking: { 'Yes': 'Smoker (Yes)', 'No': 'Non-Smoker (No)' }
+    };
+
+    function updateSummary() {
+        let completed = 0;
+        fields.forEach((field) => {
+            const checked = form.querySelector(`input[name="${field}"]:checked`);
+            const target = document.getElementById(`sum-${field}`);
+            if (checked) {
+                completed++;
+                target.textContent = (displayMap[field] && displayMap[field][checked.value]) || checked.value;
+                target.classList.remove('empty');
+            } else {
+                target.textContent = 'Not selected';
+                target.classList.add('empty');
+            }
+        });
+        progressCount.textContent = `${completed} / ${fields.length}`;
+        submitBtn.disabled = completed < fields.length;
+    }
+
+    form.addEventListener('change', updateSummary);
+    form.addEventListener('submit', () => {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Computing Inference...';
+    });
+</script>
+{% endblock %}

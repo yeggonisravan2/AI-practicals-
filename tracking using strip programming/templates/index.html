@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RouteOps — Fleet Dispatch &amp; Planning</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <style>
+        :root {
+            --bg-app: #f8fafc;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f1f5f9;
+            --border: #e2e8f0;
+            --border-strong: #cbd5e1;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --accent-soft: #eff6ff;
+            --origin: #10b981;
+            --origin-soft: #ecfdf5;
+            --dest: #e11d48;
+            --dest-soft: #fff1f2;
+            --stop: #2563eb;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+            --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.14);
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-app);
+            color: var(--text-primary);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Sidebar */
+        #sidebar {
+            width: 390px;
+            min-width: 360px;
+            background: var(--bg-surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            box-shadow: 2px 0 12px rgba(15, 23, 42, 0.04);
+        }
+
+        .sidebar-header {
+            padding: 18px 22px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-mark {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: var(--text-primary);
+            color: #fff;
+            display: grid;
+            place-items: center;
+        }
+
+        .brand-text h1 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            line-height: 1.2;
+        }
+
+        .brand-text span {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            letter-spacing: 0.02em;
+        }
+
+        .status-pill {
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--bg-subtle);
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-pill.active {
+            background: var(--origin-soft);
+            color: #047857;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .sidebar-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .sidebar-body::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar-body::-webkit-scrollbar-thumb {
+            background: var(--border-strong);
+            border-radius: 999px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .section-title {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+        }
+
+        .text-btn {
+            background: none;
+            border: none;
+            color: var(--accent);
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .text-btn:hover {
+            background: var(--accent-soft);
+        }
+
+        .text-btn.danger {
+            color: var(--dest);
+        }
+
+        .text-btn.danger:hover {
+            background: var(--dest-soft);
+        }
+
+        .empty-state {
+            border: 1px dashed var(--border-strong);
+            background: var(--bg-app);
+            border-radius: var(--radius-md);
+            padding: 22px 18px;
+            text-align: center;
+        }
+
+        .empty-state p {
+            font-size: 0.84rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            margin-bottom: 14px;
+        }
+
+        .route-card {
+            background: var(--bg-app);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .field-row {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .field-label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .dot-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .dot-origin { background: var(--origin); }
+        .dot-dest { background: var(--dest); }
+        .dot-stop { background: var(--stop); }
+
+        select {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-strong);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .stops-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .stop-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 11px;
+            border-radius: 999px;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-surface);
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+
+        .stop-chip:hover {
+            border-color: var(--accent);
+            color: var(--text-primary);
+        }
+
+        .stop-chip.selected {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            color: var(--accent-hover);
+            font-weight: 600;
+        }
+
+        .stop-chip svg {
+            width: 13px;
+            height: 13px;
+            display: none;
+        }
+
+        .stop-chip.selected svg {
+            display: block;
+        }
+
+        .muted-note {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 11px 16px;
+            border-radius: var(--radius-sm);
+            border: none;
+            background: var(--accent);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background 0.15s, transform 0.1s;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--accent-hover);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .btn-primary:disabled {
+            background: var(--border-strong);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            padding: 8px 13px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-strong);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-subtle);
+        }
+
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .metric-box {
+            background: var(--bg-app);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px;
+        }
+
+        .metric-label {
+            font-size: 0.68rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .metric-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .manifest-list {
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            padding-left: 22px;
+            gap: 12px;
+        }
+
+        .manifest-list::before {
+            content: '';
+            position: absolute;
+            left: 7px;
+            top: 8px;
+            bottom: 8px;
+            width: 2px;
+            background: var(--border);
+        }
+
+        .manifest-item {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.83rem;
+            color: var(--text-secondary);
+        }
+
+        .manifest-item::before {
+            content: '';
+            position: absolute;
+            left: -19px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--bg-surface);
+            border: 2px solid var(--border-strong);
+            z-index: 1;
+        }
+
+        .manifest-item.done {
+            color: var(--text-primary);
+        }
+
+        .manifest-item.done::before {
+            background: var(--origin);
+            border-color: var(--origin);
+        }
+
+        .manifest-item.current {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .manifest-item.current::before {
+            background: var(--accent);
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18);
+        }
+
+        .manifest-tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            background: var(--bg-subtle);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .node-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .node-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 11px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--bg-surface);
+            cursor: pointer;
+            transition: border-color 0.15s, background 0.15s;
+        }
+
+        .node-item:hover {
+            border-color: var(--border-strong);
+            background: var(--bg-app);
+        }
+
+        .node-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .node-name {
+            font-size: 0.83rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .node-coords {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .node-role {
+            font-size: 0.68rem;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .role-origin { background: var(--origin-soft); color: #047857; }
+        .role-dest { background: var(--dest-soft); color: #be123c; }
+        .role-stop { background: var(--accent-soft); color: var(--accent-hover); }
+
+        .sidebar-footer {
+            padding: 16px 22px;
+            border-top: 1px solid var(--border);
+            background: var(--bg-surface);
+        }
+
+        /* Map container & floating overlays */
+        .map-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        .map-toolbar {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 800;
+        }
+
+        .map-hint-pill {
+            pointer-events: auto;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 8px 14px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            box-shadow: var(--shadow-md);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .map-controls {
+            pointer-events: auto;
+            display: flex;
+            gap: 8px;
+        }
+
+        .map-btn {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 7px 12px;
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            cursor: pointer;
+            box-shadow: var(--shadow-md);
+            transition: background 0.15s;
+        }
+
+        .map-btn:hover {
+            background: #ffffff;
+        }
+
+        /* Add Waypoint Modal */
+        .modal-backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.25);
+            backdrop-filter: blur(2px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1200;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-card {
+            width: 340px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .modal-card h3 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .modal-coords {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.73rem;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+        }
+
+        .text-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: 0.875rem;
+            margin-bottom: 10px;
+        }
+
+        .text-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .preset-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        .preset-chip {
+            font-size: 0.72rem;
+            font-weight: 500;
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: var(--bg-subtle);
+            color: var(--text-secondary);
+            border: 1px solid transparent;
+            cursor: pointer;
+        }
+
+        .preset-chip:hover {
+            border-color: var(--border-strong);
+            color: var(--text-primary);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        /* Toast */
+        #toast-container {
+            position: absolute;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1300;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: var(--text-primary);
+            color: #ffffff;
+            padding: 10px 16px;
+            border-radius: var(--radius-sm);
+            font-size: 0.82rem;
+            font-weight: 500;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: slideUp 0.2s ease-out;
+        }
+
+        .toast.success { background: #065f46; }
+        .toast.error { background: #9f1239; }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Custom Leaflet Markers */
+        .pin-marker {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #334155;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.3);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+
+        .pin-marker.origin { background: var(--origin); transform: scale(1.12); }
+        .pin-marker.dest { background: var(--dest); transform: scale(1.12); }
+        .pin-marker.stop { background: var(--stop); }
+
+        .pin-tooltip {
+            background: var(--text-primary);
+            color: #ffffff;
+            border: none;
+            border-radius: 4px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 3px 8px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .leaflet-tooltip-top:before {
+            border-top-color: var(--text-primary);
+        }
+
+        .vehicle-badge {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: var(--text-primary);
+            border: 3px solid #ffffff;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35);
+            display: grid;
+            place-items: center;
+        }
+
+        .vehicle-arrow {
+            width: 16px;
+            height: 16px;
+            transition: transform 0.12s linear;
+        }
+    </style>
+</head>
+<body>
+    <aside id="sidebar">
+        <div class="sidebar-header">
+            <div class="brand">
+                <div class="brand-mark">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>RouteOps</h1>
+                    <span>UCS + STRIPS Dispatch</span>
+                </div>
+            </div>
+            <div id="statusPill" class="status-pill">
+                <span class="status-dot"></span>
+                <span id="statusText">Idle</span>
+            </div>
+        </div>
+
+        <div class="sidebar-body">
+            <!-- Empty State -->
+            <div id="emptyState" class="empty-state">
+                <p>Click anywhere on the map to register hubs, warehouses, or delivery points.</p>
+                <button class="btn-secondary" onclick="loadSampleNetwork()">Load Sample Hubs</button>
+            </div>
+
+            <!-- Route Planner Form -->
+            <section id="plannerSection" style="display: none;">
+                <div class="section-header">
+                    <span class="section-title">Dispatch Plan</span>
+                    <button class="text-btn" onclick="swapEndpoints()">Swap Ends</button>
+                </div>
+
+                <div class="route-card">
+                    <div class="field-row">
+                        <label class="field-label" for="startNode">
+                            <span class="dot-indicator dot-origin"></span> Origin (Initial State)
+                        </label>
+                        <select id="startNode" onchange="onSelectionChange()"></select>
+                    </div>
+
+                    <div class="field-row">
+                        <label class="field-label">
+                            <span class="dot-indicator dot-stop"></span> Required Waypoints
+                        </label>
+                        <div id="goalChips" class="stops-grid"></div>
+                    </div>
+
+                    <div class="field-row">
+                        <label class="field-label" for="endNode">
+                            <span class="dot-indicator dot-dest"></span> Destination (Final Goal)
+                        </label>
+                        <select id="endNode" onchange="onSelectionChange()"></select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Active Route Telemetry & Manifest -->
+            <section id="telemetrySection" style="display: none;">
+                <div class="section-header">
+                    <span class="section-title">Active Manifest</span>
+                </div>
+
+                <div class="telemetry-grid" style="margin-bottom: 14px;">
+                    <div class="metric-box">
+                        <div class="metric-label">Distance</div>
+                        <div class="metric-value" id="metricDist">—</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Est. Time</div>
+                        <div class="metric-value" id="metricTime">—</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Stops</div>
+                        <div class="metric-value" id="metricStops">—</div>
+                    </div>
+                </div>
+
+                <div id="manifestList" class="manifest-list"></div>
+            </section>
+
+            <!-- Registered Nodes Directory -->
+            <section id="directorySection" style="display: none;">
+                <div class="section-header">
+                    <span class="section-title">Registered Locations (<span id="nodeCountBadge">0</span>)</span>
+                    <button class="text-btn danger" onclick="resetMap()">Clear All</button>
+                </div>
+                <div id="nodeList" class="node-list"></div>
+            </section>
+        </div>
+
+        <div class="sidebar-footer">
+            <button id="dispatchBtn" class="btn-primary" onclick="planRoute()" disabled>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="3 11 22 2 13 21 11 13 3 11"/>
+                </svg>
+                Compute &amp; Dispatch
+            </button>
+        </div>
+    </aside>
+
+    <main class="map-wrapper">
+        <div class="map-toolbar">
+            <div class="map-hint-pill">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+                </svg>
+                Click map to add a location
+            </div>
+            <div class="map-controls">
+                <button class="map-btn" onclick="toggleMapStyle()" id="styleToggleBtn">Minimal Map</button>
+                <button class="map-btn" onclick="fitAllMarkers()">Fit View</button>
+            </div>
+        </div>
+
+        <div id="map"></div>
+
+        <!-- Inline Add Waypoint Modal -->
+        <div id="addModal" class="modal-backdrop">
+            <div class="modal-card">
+                <h3>Register Location</h3>
+                <div id="modalCoords" class="modal-coords"></div>
+                <input id="nodeNameInput" class="text-input" type="text" placeholder="e.g., Central Warehouse, Hub A" autocomplete="off" />
+                <div class="preset-row">
+                    <span class="preset-chip" onclick="applyPreset('Warehouse')">Warehouse</span>
+                    <span class="preset-chip" onclick="applyPreset('Distribution Hub')">Distribution Hub</span>
+                    <span class="preset-chip" onclick="applyPreset('Depot')">Depot</span>
+                    <span class="preset-chip" onclick="applyPreset('Client Site')">Client Site</span>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button class="btn-primary" style="width: auto; padding: 8px 16px;" onclick="confirmAddNode()">Add Location</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="toast-container"></div>
+    </main>
+
+    <script>
+        const map = L.map('map', { zoomControl: false }).setView([20.5937, 78.9629], 5);
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+     const tileStyles = {
+    voyager: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+    }),
+    positron: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri',
+        maxZoom: 16
+    })
+};
+let activeStyle = 'voyager';
+tileStyles.voyager.addTo(map);
+        // State
+        let nodeCounter = 0;
+        const nodes = {};
+        const selectedGoals = new Set();
+        let pendingLatLng = null;
+        let previewMarker = null;
+        let routeCasing = null;
+        let routeLine = null;
+        let vehicleMarker = null;
+        let animFrameId = null;
+
+        map.on('click', (e) => {
+            pendingLatLng = e.latlng;
+            if (previewMarker) map.removeLayer(previewMarker);
+            previewMarker = L.circleMarker(e.latlng, {
+                radius: 7, color: '#2563eb', fillColor: '#2563eb', fillOpacity: 0.35, weight: 2
+            }).addTo(map);
+
+            document.getElementById('modalCoords').textContent =
+                `${e.latlng.lat.toFixed(4)}° N, ${e.latlng.lng.toFixed(4)}° E`;
+            const input = document.getElementById('nodeNameInput');
+            input.value = '';
+            document.getElementById('addModal').classList.add('open');
+            setTimeout(() => input.focus(), 40);
+        });
+
+        document.getElementById('nodeNameInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') confirmAddNode();
+            if (e.key === 'Escape') closeModal();
+        });
+
+        function applyPreset(label) {
+            const input = document.getElementById('nodeNameInput');
+            input.value = `${label} ${nodeCounter + 1}`;
+            input.focus();
+        }
+
+        function closeModal() {
+            document.getElementById('addModal').classList.remove('open');
+            if (previewMarker) {
+                map.removeLayer(previewMarker);
+                previewMarker = null;
+            }
+            pendingLatLng = null;
+        }
+
+        async function confirmAddNode() {
+            const name = document.getElementById('nodeNameInput').value.trim();
+            if (!name || !pendingLatLng) return;
+
+            const { lat, lng } = pendingLatLng;
+            closeModal();
+            await registerNode(name, lat, lng);
+        }
+
+        async function registerNode(name, lat, lng) {
+            const id = 'node_' + nodeCounter++;
+            try {
+                const res = await fetch('/api/add_node', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id, lat, lng, name })
+                });
+                if (!res.ok) throw new Error('Failed to sync node');
+
+                const marker = L.marker([lat, lng], {
+                    icon: createPinIcon('', '')
+                }).addTo(map).bindTooltip(name, {
+                    direction: 'top',
+                    offset: [0, -14],
+                    className: 'pin-tooltip'
+                });
+
+                nodes[id] = { id, lat, lng, name, marker };
+                syncUI();
+                showToast(`Added "${name}"`);
+            } catch (err) {
+                showToast('Could not save location to server.', 'error');
+            }
+        }
+
+        async function resetMap() {
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            if (routeCasing) map.removeLayer(routeCasing);
+            if (routeLine) map.removeLayer(routeLine);
+            if (vehicleMarker) map.removeLayer(vehicleMarker);
+
+            for (const n of Object.values(nodes)) {
+                map.removeLayer(n.marker);
+            }
+            Object.keys(nodes).forEach(k => delete nodes[k]);
+            selectedGoals.clear();
+            nodeCounter = 0;
+
+            await fetch('/api/reset', { method: 'POST' });
+            document.getElementById('telemetrySection').style.display = 'none';
+            setStatus('Idle', false);
+            syncUI();
+            showToast('Map cleared');
+        }
+
+        function createPinIcon(role, label) {
+            return L.divIcon({
+                className: '',
+                html: `<div class="pin-marker ${role}">${label}</div>`,
+                iconSize: [26, 26],
+                iconAnchor: [13, 13]
+            });
+        }
+
+        function syncUI() {
+            const nodeList = Object.values(nodes);
+            const hasNodes = nodeList.length > 0;
+
+            document.getElementById('emptyState').style.display = hasNodes ? 'none' : 'block';
+            document.getElementById('plannerSection').style.display = hasNodes ? 'block' : 'none';
+            document.getElementById('directorySection').style.display = hasNodes ? 'block' : 'none';
+            document.getElementById('nodeCountBadge').textContent = nodeList.length;
+
+            const startSel = document.getElementById('startNode');
+            const endSel = document.getElementById('endNode');
+            const prevStart = startSel.value;
+            const prevEnd = endSel.value;
+
+            const options = nodeList.map(n => `<option value="${n.id}">${n.name}</option>`).join('');
+            startSel.innerHTML = options;
+            endSel.innerHTML = options;
+
+            if (prevStart && nodes[prevStart]) startSel.value = prevStart;
+            if (prevEnd && nodes[prevEnd]) {
+                endSel.value = prevEnd;
+            } else if (nodeList.length >= 2) {
+                endSel.value = nodeList[nodeList.length - 1].id;
+            }
+
+            onSelectionChange();
+        }
+
+        function onSelectionChange() {
+            const startId = document.getElementById('startNode').value;
+            const endId = document.getElementById('endNode').value;
+
+            selectedGoals.delete(startId);
+            selectedGoals.delete(endId);
+
+            const chipsContainer = document.getElementById('goalChips');
+            const eligible = Object.values(nodes).filter(n => n.id !== startId && n.id !== endId);
+
+            if (eligible.length === 0) {
+                chipsContainer.innerHTML = `<span class="muted-note">Add 3+ locations to assign intermediate stops.</span>`;
+            } else {
+                chipsContainer.innerHTML = eligible.map(n => {
+                    const isSelected = selectedGoals.has(n.id);
+                    return `
+                        <button type="button" class="stop-chip ${isSelected ? 'selected' : ''}" onclick="toggleGoal('${n.id}')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                            ${n.name}
+                        </button>`;
+                }).join('');
+            }
+
+            const dirContainer = document.getElementById('nodeList');
+            let stopIndex = 1;
+            dirContainer.innerHTML = Object.values(nodes).map(n => {
+                let role = '';
+                let badgeHtml = '';
+                let pinLabel = '';
+
+                if (n.id === startId) {
+                    role = 'origin';
+                    pinLabel = 'A';
+                    badgeHtml = `<span class="node-role role-origin">Origin</span>`;
+                } else if (n.id === endId) {
+                    role = 'dest';
+                    pinLabel = 'B';
+                    badgeHtml = `<span class="node-role role-dest">Dest</span>`;
+                } else if (selectedGoals.has(n.id)) {
+                    role = 'stop';
+                    pinLabel = stopIndex++;
+                    badgeHtml = `<span class="node-role role-stop">Stop</span>`;
+                }
+
+                n.marker.setIcon(createPinIcon(role, pinLabel));
+
+                return `
+                    <div class="node-item" onclick="focusNode('${n.id}')">
+                        <div class="node-meta">
+                            <span class="node-name">${n.name}</span>
+                            <span class="node-coords">${n.lat.toFixed(4)}, ${n.lng.toFixed(4)}</span>
+                        </div>
+                        ${badgeHtml}
+                    </div>`;
+            }).join('');
+
+            const canDispatch = Object.keys(nodes).length >= 2 && startId && endId && (startId !== endId || selectedGoals.size > 0);
+            document.getElementById('dispatchBtn').disabled = !canDispatch;
+        }
+
+        function toggleGoal(id) {
+            if (selectedGoals.has(id)) selectedGoals.delete(id);
+            else selectedGoals.add(id);
+            onSelectionChange();
+        }
+
+        function swapEndpoints() {
+            const startSel = document.getElementById('startNode');
+            const endSel = document.getElementById('endNode');
+            const temp = startSel.value;
+            startSel.value = endSel.value;
+            endSel.value = temp;
+            onSelectionChange();
+        }
+
+        function focusNode(id) {
+            const n = nodes[id];
+            if (n) {
+                map.flyTo([n.lat, n.lng], Math.max(map.getZoom(), 8), { duration: 0.6 });
+                n.marker.openTooltip();
+            }
+        }
+
+        async function planRoute() {
+            const start = document.getElementById('startNode').value;
+            const destination = document.getElementById('endNode').value;
+            const goals = Array.from(selectedGoals);
+
+            if (!start || !destination) return;
+
+            setStatus('Computing...', true);
+            try {
+                const res = await fetch('/api/plan_route', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ start, destination, goals })
+                });
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    renderTelemetry(data.path, data.cost);
+                    drawAndAnimate(data.path);
+                } else {
+                    setStatus('Idle', false);
+                    showToast(data.message || 'No valid route found.', 'error');
+                }
+            } catch (err) {
+                setStatus('Idle', false);
+                showToast('Server error while planning route.', 'error');
+            }
+        }
+
+        function renderTelemetry(path, costMeters) {
+            const km = costMeters / 1000;
+            const hours = km / 60;
+            const h = Math.floor(hours);
+            const m = Math.round((hours - h) * 60);
+
+            document.getElementById('telemetrySection').style.display = 'block';
+            document.getElementById('metricDist').textContent = `${km.toFixed(1)} km`;
+            document.getElementById('metricTime').textContent = h > 0 ? `${h}h ${m}m` : `${m}m`;
+            document.getElementById('metricStops').textContent = path.length;
+
+            const manifest = document.getElementById('manifestList');
+            manifest.innerHTML = path.map((step, idx) => {
+                const name = nodes[step.id]?.name || step.id;
+                const tag = idx === 0 ? 'START' : idx === path.length - 1 ? 'END' : `STOP ${idx}`;
+                return `
+                    <div class="manifest-item ${idx === 0 ? 'done' : ''}" id="manifest-step-${idx}">
+                        <span>${name}</span>
+                        <span class="manifest-tag">${tag}</span>
+                    </div>`;
+            }).join('');
+        }
+
+        function updateManifestProgress(activeIdx) {
+            const items = document.querySelectorAll('.manifest-item');
+            items.forEach((el, idx) => {
+                el.classList.remove('done', 'current');
+                if (idx < activeIdx) el.classList.add('done');
+                else if (idx === activeIdx) el.classList.add('current');
+            });
+        }
+
+        function drawAndAnimate(path) {
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            if (routeCasing) map.removeLayer(routeCasing);
+            if (routeLine) map.removeLayer(routeLine);
+            if (vehicleMarker) map.removeLayer(vehicleMarker);
+
+            const latlngs = path.map(p => [p.lat, p.lng]);
+
+            routeCasing = L.polyline(latlngs, {
+                color: '#ffffff', weight: 7, opacity: 0.9, lineCap: 'round', lineJoin: 'round'
+            }).addTo(map);
+
+            routeLine = L.polyline(latlngs, {
+                color: '#2563eb', weight: 3.5, opacity: 0.95, lineCap: 'round', lineJoin: 'round'
+            }).addTo(map);
+
+            map.fitBounds(routeLine.getBounds(), { padding: [60, 60] });
+
+            const vehicleIcon = L.divIcon({
+                className: '',
+                html: `
+                    <div class="vehicle-badge">
+                        <svg id="vehicleArrow" class="vehicle-arrow" viewBox="0 0 24 24" fill="#ffffff">
+                            <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/>
+                        </svg>
+                    </div>`,
+                iconSize: [34, 34],
+                iconAnchor: [17, 17]
+            });
+
+            vehicleMarker = L.marker(latlngs[0], { icon: vehicleIcon, zIndexOffset: 1000 }).addTo(map);
+            setStatus('In Transit', true);
+
+            let currentStep = 0;
+
+            function moveNext() {
+                if (currentStep < latlngs.length - 1) {
+                    const from = latlngs[currentStep];
+                    const to = latlngs[currentStep + 1];
+                    updateManifestProgress(currentStep + 1);
+                    setVehicleHeading(from, to);
+
+                    currentStep++;
+                    animateSegment(from, to, 1400, moveNext);
+                } else {
+                    updateManifestProgress(latlngs.length);
+                    setStatus('Arrived', true);
+                    const destName = nodes[path[path.length - 1].id]?.name || 'Destination';
+                    showToast(`Vehicle arrived at ${destName}`, 'success');
+                }
+            }
+
+            moveNext();
+        }
+
+        function setVehicleHeading(from, to) {
+            const dx = to[1] - from[1];
+            const dy = to[0] - from[0];
+            const angle = Math.atan2(dx, dy) * (180 / Math.PI);
+            const arrow = document.getElementById('vehicleArrow');
+            if (arrow) arrow.style.transform = `rotate(${angle}deg)`;
+        }
+
+        function animateSegment(start, end, duration, onComplete) {
+            const startTime = performance.now();
+
+            function frame(now) {
+                const t = Math.min((now - startTime) / duration, 1);
+                const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+                const lat = start[0] + (end[0] - start[0]) * eased;
+                const lng = start[1] + (end[1] - start[1]) * eased;
+                vehicleMarker.setLatLng([lat, lng]);
+
+                if (t < 1) {
+                    animFrameId = requestAnimationFrame(frame);
+                } else {
+                    onComplete();
+                }
+            }
+            animFrameId = requestAnimationFrame(frame);
+        }
+
+        function setStatus(text, active) {
+            document.getElementById('statusText').textContent = text;
+            document.getElementById('statusPill').classList.toggle('active', active);
+        }
+
+        function toggleMapStyle() {
+            map.removeLayer(tileStyles[activeStyle]);
+            activeStyle = activeStyle === 'voyager' ? 'positron' : 'voyager';
+            tileStyles[activeStyle].addTo(map);
+            document.getElementById('styleToggleBtn').textContent =
+                activeStyle === 'voyager' ? 'Minimal Map' : 'Detailed Map';
+        }
+
+        function fitAllMarkers() {
+            const pts = Object.values(nodes).map(n => [n.lat, n.lng]);
+            if (pts.length > 0) map.fitBounds(pts, { padding: [60, 60], maxZoom: 12 });
+        }
+
+        async function loadSampleNetwork() {
+            const sampleHubs = [
+                { name: 'Mumbai Port Hub', lat: 19.0760, lng: 72.8777 },
+                { name: 'Pune Warehouse', lat: 18.5204, lng: 73.8567 },
+                { name: 'Surat Depot', lat: 21.1702, lng: 72.8311 },
+                { name: 'Ahmedabad Center', lat: 23.0225, lng: 72.5714 },
+                { name: 'Rajkot Terminal', lat: 22.3039, lng: 70.8022 }
+            ];
+            for (const hub of sampleHubs) {
+                await registerNode(hub.name, hub.lat, hub.lng);
+            }
+            fitAllMarkers();
+        }
+
+        function showToast(message, type = '') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = `toast ${type}`;
+            el.textContent = message;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.25s';
+                setTimeout(() => el.remove(), 250);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

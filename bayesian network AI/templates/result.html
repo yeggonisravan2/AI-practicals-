@@ -1,0 +1,537 @@
+{% extends 'base.html' %}
+
+{% block title %}Diagnostic Report — MedPredict{% endblock %}
+
+{% block extra_css %}
+<style>
+    .report-topbar {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .eyebrow {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--accent);
+        margin-bottom: 4px;
+    }
+
+    .report-title {
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin: 0;
+    }
+
+    .action-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .report-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+    }
+
+    @media (max-width: 860px) {
+        .report-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .panel-pad {
+        padding: 26px;
+    }
+
+    .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    /* Risk Banner */
+    .risk-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 20px 22px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-subtle);
+        margin-bottom: 28px;
+    }
+
+    .risk-header.is-high {
+        background: var(--risk-high-bg);
+        border-color: var(--risk-high-border);
+    }
+
+    .risk-header.is-low {
+        background: var(--risk-low-bg);
+        border-color: var(--risk-low-border);
+    }
+
+    .risk-label {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-secondary);
+        margin-bottom: 4px;
+    }
+
+    .risk-status {
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        margin: 0 0 4px;
+    }
+
+    .is-high .risk-status { color: var(--risk-high); }
+    .is-low .risk-status { color: var(--risk-low); }
+
+    .risk-caption {
+        margin: 0;
+        font-size: 13px;
+        color: var(--text-secondary);
+    }
+
+    /* SVG Risk Gauge */
+    .gauge-wrap {
+        position: relative;
+        width: 96px;
+        height: 96px;
+        flex-shrink: 0;
+    }
+
+    .gauge-svg {
+        width: 96px;
+        height: 96px;
+        transform: rotate(-90deg);
+    }
+
+    .gauge-track {
+        fill: none;
+        stroke: rgba(15, 23, 42, 0.08);
+        stroke-width: 8;
+    }
+
+    .gauge-fill {
+        fill: none;
+        stroke-width: 8;
+        stroke-linecap: round;
+        transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .is-high .gauge-fill { stroke: var(--risk-high); }
+    .is-low .gauge-fill { stroke: var(--risk-low); }
+
+    .gauge-value {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .gauge-num {
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--text-primary);
+        line-height: 1.1;
+    }
+
+    .gauge-sub {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-muted);
+    }
+
+    /* Probability Distribution Bars */
+    .section-heading {
+        font-size: 13px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-secondary);
+        margin: 0 0 16px;
+    }
+
+    .prob-row {
+        margin-bottom: 18px;
+    }
+
+    .prob-row:last-child {
+        margin-bottom: 0;
+    }
+
+    .prob-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 6px;
+        font-size: 13.5px;
+    }
+
+    .prob-name {
+        font-weight: 500;
+        color: var(--text-primary);
+    }
+
+    .prob-pct {
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    .bar-track {
+        height: 10px;
+        background: var(--bg-subtle);
+        border-radius: 999px;
+        overflow: hidden;
+    }
+
+    .bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bar-fill.disease { background: var(--risk-high); }
+    .bar-fill.healthy { background: var(--risk-low); }
+
+    /* Factor Breakdown */
+    .factor-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .factor-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 11px 0;
+        border-bottom: 1px solid var(--border-subtle);
+        font-size: 13.5px;
+    }
+
+    .factor-item:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .factor-name {
+        color: var(--text-secondary);
+    }
+
+    .factor-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .factor-val {
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    .tag {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 999px;
+    }
+
+    .tag-elevated {
+        background: var(--risk-high-bg);
+        color: var(--risk-high);
+        border: 1px solid var(--risk-high-border);
+    }
+
+    .tag-baseline {
+        background: var(--bg-subtle);
+        color: var(--text-secondary);
+        border: 1px solid var(--border-subtle);
+    }
+
+    .tag-protective {
+        background: var(--risk-low-bg);
+        color: var(--risk-low);
+        border: 1px solid var(--risk-low-border);
+    }
+
+    /* Statistical Analysis & Pandas Table Overrides */
+    .stat-subtitle {
+        font-size: 12.5px;
+        color: var(--text-muted);
+        margin: -10px 0 16px;
+    }
+
+    .table-wrap {
+        overflow-x: auto;
+        margin-bottom: 16px;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+    }
+
+    .table-wrap table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0;
+        font-size: 13px;
+        text-align: center;
+    }
+
+    .table-wrap th {
+        background: var(--bg-subtle);
+        color: var(--text-secondary);
+        font-weight: 600;
+        font-size: 12px;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border-subtle);
+        border-right: 1px solid var(--border-subtle);
+    }
+
+    .table-wrap td {
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border-subtle);
+        border-right: 1px solid var(--border-subtle);
+        font-family: 'JetBrains Mono', monospace;
+        color: var(--text-primary);
+    }
+
+    .table-wrap tr:last-child td,
+    .table-wrap tr:last-child th {
+        border-bottom: none;
+    }
+
+    .table-wrap th:last-child,
+    .table-wrap td:last-child {
+        border-right: none;
+    }
+
+    .metric-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+
+    .metric-box {
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        padding: 12px;
+    }
+
+    .metric-label {
+        display: block;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+    }
+
+    .metric-val {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set is_high = (status == 'HIGH RISK') %}
+
+<div class="report-topbar">
+    <div>
+        <div class="eyebrow">Bayesian Inference Output</div>
+        <h1 class="report-title">Diagnostic Risk Report</h1>
+    </div>
+    <div class="action-bar no-print">
+        <button type="button" class="btn btn-secondary" onclick="window.print()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/>
+            </svg>
+            Print Report
+        </button>
+        <a href="/" class="btn btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+            </svg>
+            New Assessment
+        </a>
+    </div>
+</div>
+
+<div class="report-grid">
+    <!-- Left Column: Primary Prediction -->
+    <div class="panel panel-pad">
+        <div class="risk-header {% if is_high %}is-high{% else %}is-low{% endif %}">
+            <div>
+                <div class="risk-label">Predicted Classification</div>
+                <h2 class="risk-status">{{ status }}</h2>
+                <p class="risk-caption">
+                    {% if is_high %}
+                        Posterior disease probability exceeds the 50% decision threshold based on submitted evidence.
+                    {% else %}
+                        Posterior disease probability remains below the 50% decision threshold based on submitted evidence.
+                    {% endif %}
+                </p>
+            </div>
+
+            <div class="gauge-wrap" aria-label="Disease risk {{ pos_prob }} percent">
+                <svg class="gauge-svg" viewBox="0 0 100 100">
+                    <circle class="gauge-track" cx="50" cy="50" r="40"></circle>
+                    <circle
+                        class="gauge-fill"
+                        id="riskGauge"
+                        cx="50"
+                        cy="50"
+                        r="40"
+                        stroke-dasharray="251.33"
+                        stroke-dashoffset="251.33"
+                        data-percent="{{ pos_prob }}"
+                    ></circle>
+                </svg>
+                <div class="gauge-value">
+                    <span class="gauge-num mono">{{ pos_prob }}%</span>
+                    <span class="gauge-sub">Risk</span>
+                </div>
+            </div>
+        </div>
+
+        <h3 class="section-heading">Posterior Probability Distribution</h3>
+
+        <div class="prob-row">
+            <div class="prob-meta">
+                <span class="prob-name">Disease (Positive)</span>
+                <span class="prob-pct mono">{{ pos_prob }}%</span>
+            </div>
+            <div class="bar-track">
+                <div class="bar-fill disease" style="width: {{ pos_prob }}%;"></div>
+            </div>
+        </div>
+
+        <div class="prob-row">
+            <div class="prob-meta">
+                <span class="prob-name">Healthy (Negative)</span>
+                <span class="prob-pct mono">{{ neg_prob }}%</span>
+            </div>
+            <div class="bar-track">
+                <div class="bar-fill healthy" style="width: {{ neg_prob }}%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Parameters & Statistical Analysis -->
+    <div class="stack">
+        <!-- Observed Parameters -->
+        <div class="panel panel-pad">
+            <h3 class="section-heading">Observed Evidence</h3>
+            <ul class="factor-list">
+                <li class="factor-item">
+                    <span class="factor-name">Age Category</span>
+                    <span class="factor-right">
+                        <span class="factor-val">{{ age }}</span>
+                        {% if age == 'Senior' %}
+                            <span class="tag tag-elevated">Elevated</span>
+                        {% elif age == 'Adult' %}
+                            <span class="tag tag-baseline">Moderate</span>
+                        {% else %}
+                            <span class="tag tag-protective">Baseline</span>
+                        {% endif %}
+                    </span>
+                </li>
+                <li class="factor-item">
+                    <span class="factor-name">Blood Pressure</span>
+                    <span class="factor-right">
+                        <span class="factor-val">{{ bp }}</span>
+                        {% if bp == 'Normal' %}
+                            <span class="tag tag-protective">Normal</span>
+                        {% else %}
+                            <span class="tag tag-elevated">Elevated</span>
+                        {% endif %}
+                    </span>
+                </li>
+                <li class="factor-item">
+                    <span class="factor-name">Regular Exercise</span>
+                    <span class="factor-right">
+                        <span class="factor-val">{{ 'Active' if exercise == 'Yes' else 'Sedentary' }}</span>
+                        {% if exercise == 'Yes' %}
+                            <span class="tag tag-protective">Protective</span>
+                        {% else %}
+                            <span class="tag tag-elevated">Risk Factor</span>
+                        {% endif %}
+                    </span>
+                </li>
+                <li class="factor-item">
+                    <span class="factor-name">Smoking Habit</span>
+                    <span class="factor-right">
+                        <span class="factor-val">{{ 'Smoker' if smoking == 'Yes' else 'Non-Smoker' }}</span>
+                        {% if smoking == 'Yes' %}
+                            <span class="tag tag-elevated">Risk Factor</span>
+                        {% else %}
+                            <span class="tag tag-protective">Baseline</span>
+                        {% endif %}
+                    </span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Chi-Square Statistical Analysis -->
+        <div class="panel panel-pad">
+            <h3 class="section-heading">Statistical Validation (&chi;&sup2; Test)</h3>
+            <p class="stat-subtitle">Contingency table: Smoking vs. Disease (historical cohort sample)</p>
+
+            <div class="table-wrap">
+                {{ table|safe }}
+            </div>
+
+            <div class="metric-strip">
+                <div class="metric-box">
+                    <span class="metric-label">Chi-Square (&chi;&sup2;)</span>
+                    <span class="metric-val mono">{{ chi2 }}</span>
+                </div>
+                <div class="metric-box">
+                    <span class="metric-label">P-Value</span>
+                    <span class="metric-val mono">{{ p_value }}</span>
+                </div>
+                <div class="metric-box">
+                    <span class="metric-label">&alpha; = 0.05 Result</span>
+                    {% if is_significant %}
+                        <span class="tag tag-elevated">Significant</span>
+                    {% else %}
+                        <span class="tag tag-baseline">Not Sig.</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    window.addEventListener('DOMContentLoaded', () => {
+        const gauge = document.getElementById('riskGauge');
+        if (!gauge) return;
+        const circumference = 251.33;
+        const percent = Math.max(0, Math.min(100, parseFloat(gauge.dataset.percent) || 0));
+        const offset = circumference - (percent / 100) * circumference;
+        requestAnimationFrame(() => {
+            gauge.style.strokeDashoffset = offset;
+        });
+    });
+</script>
+{% endblock %}

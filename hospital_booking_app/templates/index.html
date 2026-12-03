@@ -1,0 +1,337 @@
+{% extends "base.html" %}
+
+{% block title %}MediCare Health - Intelligent Clinical Triage &amp; Doctor Booking{% endblock %}
+
+{% block content %}
+<!-- Warm, Human-Centric Hero Section -->
+<section class="relative overflow-hidden bg-gradient-to-b from-brand-50/70 via-white to-slate-50 pt-10 sm:pt-16 pb-20 border-b border-slate-200/80">
+    <!-- Subtle Background Glow -->
+    <div class="absolute top-0 right-1/4 -z-10 w-96 h-96 bg-brand-200/40 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute bottom-0 left-10 -z-10 w-80 h-80 bg-teal-100/50 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+            
+            <!-- Left Text Content -->
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- Clinical Tag -->
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-brand-200 text-brand-700 text-xs font-bold shadow-2xs">
+                    <span class="w-2 h-2 rounded-full bg-brand-500 animate-pulse"></span>
+                    <span>Smart Clinical Care &bull; Zero Guesswork</span>
+                </div>
+
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.15]">
+                    Tell us what hurts.<br>
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 via-teal-600 to-emerald-600">
+                        We connect you to the right doctor.
+                    </span>
+                </h1>
+
+                <p class="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl font-normal">
+                    Navigating healthcare shouldn't be stressful. Simply describe what you are feeling, and our rule-based triage system intelligently segregates your symptoms to the exact medical department and books you with an available specialist.
+                </p>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap items-center gap-3 pt-2">
+                    <a href="{{ url_for('book_appointment') }}" 
+                       class="inline-flex items-center justify-center px-7 py-3.5 text-sm sm:text-base font-bold text-white bg-gradient-to-r from-brand-600 to-teal-600 rounded-2xl shadow-lg shadow-brand-500/25 hover:from-brand-700 hover:to-teal-700 transition transform active:scale-95">
+                        <i class="fa-solid fa-calendar-check mr-2.5"></i> Book an Appointment
+                    </a>
+                    <a href="{{ url_for('check_status') }}" 
+                       class="inline-flex items-center justify-center px-6 py-3.5 text-sm sm:text-base font-bold text-slate-700 bg-white border border-slate-300/80 rounded-2xl shadow-2xs hover:bg-slate-50 transition">
+                        <i class="fa-solid fa-magnifying-glass mr-2 text-slate-400"></i> Find My Booking
+                    </a>
+                </div>
+
+                <!-- Reassuring Patient Stats -->
+                <div class="pt-6 border-t border-slate-200/90 grid grid-cols-3 gap-4 text-slate-700 text-xs sm:text-sm">
+                    <div>
+                        <p class="text-xl sm:text-2xl font-extrabold text-slate-900">100%</p>
+                        <p class="text-xs text-slate-500 font-medium">Deterministic Rule Triage</p>
+                    </div>
+                    <div>
+                        <p class="text-xl sm:text-2xl font-extrabold text-slate-900">12+</p>
+                        <p class="text-xs text-slate-500 font-medium">Verified Specialists</p>
+                    </div>
+                    <div>
+                        <p class="text-xl sm:text-2xl font-extrabold text-slate-900">&lt; 30s</p>
+                        <p class="text-xs text-slate-500 font-medium">Instant OPD Booking</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Interactive Triage Teaser Card -->
+            <div class="lg:col-span-5">
+                <div class="bg-white/95 rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200/90 relative backdrop-blur-sm card-hover">
+                    <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center text-lg font-bold">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-sm font-bold text-slate-900">How Clinical Triage Works</h2>
+                                <p class="text-[11px] text-slate-400 font-medium">Rule segregation in real-time</p>
+                            </div>
+                        </div>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            Live Demo
+                        </span>
+                    </div>
+
+                    <!-- Interactive Example Scenarios -->
+                    <div class="space-y-3 text-xs">
+                        
+                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 hover:bg-white hover:border-brand-200 transition">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Patient Query</span>
+                                    <p class="text-slate-800 font-semibold mt-0.5">"Severe chest heaviness and shortness of breath after climbing stairs."</p>
+                                </div>
+                            </div>
+                            <div class="mt-2.5 pt-2 border-t border-slate-200/60 flex items-center justify-between">
+                                <span class="text-slate-500 text-[11px]">Clinical Rule: Chest + Breath</span>
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                    <i class="fa-solid fa-heart-pulse mr-1"></i> Cardiology
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 hover:bg-white hover:border-brand-200 transition">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Patient Query</span>
+                                    <p class="text-slate-800 font-semibold mt-0.5">"Persistent itchy red rash on cheeks with dry peeling skin."</p>
+                                </div>
+                            </div>
+                            <div class="mt-2.5 pt-2 border-t border-slate-200/60 flex items-center justify-between">
+                                <span class="text-slate-500 text-[11px]">Clinical Rule: Skin + Rash</span>
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200">
+                                    <i class="fa-solid fa-hand-dots mr-1"></i> Dermatology
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 hover:bg-white hover:border-brand-200 transition">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Patient Demographics</span>
+                                    <p class="text-slate-800 font-semibold mt-0.5">"5-year-old child with persistent fever, cold, and ear pulling."</p>
+                                </div>
+                            </div>
+                            <div class="mt-2.5 pt-2 border-t border-slate-200/60 flex items-center justify-between">
+                                <span class="text-slate-500 text-[11px]">Demographic Rule: Age &lt; 14</span>
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                    <i class="fa-solid fa-baby mr-1"></i> Pediatrics
+                                </span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
+                        <span class="text-[11px] text-slate-400">Ready to triage your own symptoms?</span>
+                        <a href="{{ url_for('book_appointment') }}" class="text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center gap-1">
+                            Start Booking &rarr;
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- 3-Step Humanized Process -->
+<section class="py-16 bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-12">
+            <span class="text-xs font-bold uppercase tracking-widest text-teal-600">Stress-Free Care</span>
+            <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Simple 3-Step Experience</h2>
+            <p class="text-sm text-slate-500 mt-2">No complicated medical forms. Just tell us what you're feeling.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div class="p-6 rounded-3xl bg-slate-50 border border-slate-200/80 card-hover text-center space-y-3">
+                <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-xl font-bold mx-auto shadow-inner">
+                    <i class="fa-solid fa-keyboard"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-900">1. Share What's Wrong</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    Type your symptoms or click our common concern tags. Natural language is completely supported.
+                </p>
+            </div>
+
+            <div class="p-6 rounded-3xl bg-slate-50 border border-slate-200/80 card-hover text-center space-y-3">
+                <div class="w-14 h-14 rounded-2xl bg-teal-100 text-teal-600 flex items-center justify-center text-xl font-bold mx-auto shadow-inner">
+                    <i class="fa-solid fa-microchip"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-900">2. Instant Clinical Triage</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    Our rule engine classifies your problem into the right medical department and assigns an active specialist.
+                </p>
+            </div>
+
+            <div class="p-6 rounded-3xl bg-slate-50 border border-slate-200/80 card-hover text-center space-y-3">
+                <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl font-bold mx-auto shadow-inner">
+                    <i class="fa-solid fa-receipt"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-900">3. Get Your OPD Pass</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    Receive your confirmed booking with doctor details, appointment slot, and printable QR pass for priority desk entry.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Doctors Section with Human Touches -->
+<section id="doctors" class="py-16 bg-slate-50 border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-brand-600">Medical Faculty</span>
+                <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Meet Our Specialists</h2>
+                <p class="text-sm text-slate-500 mt-1">Compassionate, board-certified clinicians ready to care for you.</p>
+            </div>
+            <a href="{{ url_for('book_appointment') }}" class="text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center gap-1.5 self-start sm:self-auto">
+                Consult with any doctor &rarr;
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for doc in doctors %}
+                <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm card-hover flex flex-col justify-between">
+                    <div>
+                        <!-- Doctor Header -->
+                        <div class="flex items-start justify-between gap-3 mb-4">
+                            <div class="flex items-center gap-3">
+                                <!-- Styled Avatar / Clinical Initials -->
+                                <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-brand-600 to-teal-500 text-white font-extrabold flex items-center justify-center text-lg shadow-sm shrink-0">
+                                    {{ doc.name[4:6] if doc.name.startswith('Dr.') else doc.name[:2] }}
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <h3 class="font-extrabold text-slate-900 text-base leading-snug">{{ doc.name }}</h3>
+                                        <i class="fa-solid fa-circle-check text-brand-600 text-xs" title="Verified Specialist"></i>
+                                    </div>
+                                    <p class="text-xs font-bold text-teal-700 mt-0.5">{{ doc.department }}</p>
+                                </div>
+                            </div>
+                            
+                            <!-- Availability Pill -->
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold {% if doc.is_available %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-rose-50 text-rose-700 border border-rose-200{% endif %}">
+                                <span class="w-1.5 h-1.5 rounded-full {% if doc.is_available %}bg-emerald-500 animate-pulse{% else %}bg-rose-500{% endif %} mr-1"></span>
+                                {{ "Available" if doc.is_available else "On Leave" }}
+                            </span>
+                        </div>
+
+                        <!-- Ratings and Qualifications -->
+                        <div class="flex items-center gap-3 text-xs text-slate-600 pb-3 mb-3 border-b border-slate-100">
+                            <span class="font-bold text-amber-500 flex items-center gap-1">
+                                <i class="fa-solid fa-star text-[11px]"></i> {{ doc.rating if doc.rating else '4.9' }}
+                            </span>
+                            <span class="text-slate-300">&bull;</span>
+                            <span class="text-slate-500 font-medium">{{ doc.experience_years }} Years Clinical Exp</span>
+                        </div>
+
+                        <!-- Bio details -->
+                        <div class="space-y-1.5 text-xs text-slate-600 mb-5">
+                            <p class="flex items-center gap-2">
+                                <i class="fa-solid fa-stethoscope text-slate-400 w-4"></i>
+                                <span>{{ doc.specialization }}</span>
+                            </p>
+                            <p class="flex items-center gap-2">
+                                <i class="fa-solid fa-graduation-cap text-slate-400 w-4"></i>
+                                <span>{{ doc.qualification }}</span>
+                            </p>
+                            <p class="flex items-center gap-2">
+                                <i class="fa-solid fa-comments text-slate-400 w-4"></i>
+                                <span>Speaks: {{ doc.languages if doc.languages else 'English, Hindi' }}</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Card Footer: Fee & Action -->
+                    <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-semibold text-slate-400 uppercase block">Consultation</span>
+                            <span class="text-base font-extrabold text-slate-900">₹{{ doc.fee | int }}</span>
+                        </div>
+                        <a href="{{ url_for('book_appointment') }}" 
+                           class="px-4 py-2 rounded-xl text-xs font-bold text-brand-700 bg-brand-50 hover:bg-brand-100 transition">
+                            Book With Doctor
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Medical Specialties Grid -->
+<section id="specialties" class="py-16 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-12">
+            <span class="text-xs font-bold uppercase tracking-widest text-brand-600">Clinical Departments</span>
+            <h2 class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">10 Integrated Specialties</h2>
+            <p class="text-sm text-slate-500 mt-2">
+                Our rule engine maps your reported problems directly to one of our specialized medical divisions.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+            {% set dept_icons = {
+                'Cardiology': 'fa-heart-pulse text-red-500',
+                'Dermatology': 'fa-hand-dots text-pink-500',
+                'Neurology': 'fa-brain text-purple-500',
+                'Orthopedics': 'fa-bone text-blue-500',
+                'Pediatrics': 'fa-baby text-amber-500',
+                'ENT': 'fa-head-side-cough text-teal-500',
+                'Gastroenterology': 'fa-virus text-indigo-500',
+                'Ophthalmology': 'fa-eye text-emerald-500',
+                'Pulmonology': 'fa-lungs text-sky-500',
+                'General Medicine': 'fa-stethoscope text-slate-600'
+            } %}
+
+            {% for dept_name, info in all_departments.items() %}
+                <div class="p-5 rounded-2xl border border-slate-200/90 bg-slate-50/50 hover:bg-white hover:border-brand-300 card-hover flex flex-col justify-between">
+                    <div>
+                        <div class="w-10 h-10 rounded-xl bg-white shadow-2xs flex items-center justify-center text-lg mb-3">
+                            <i class="fa-solid {{ dept_icons.get(dept_name, 'fa-user-doctor text-brand-600') }}"></i>
+                        </div>
+                        <h3 class="font-extrabold text-slate-900 text-sm mb-1">{{ dept_name }}</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed mb-3">{{ info.description }}</p>
+                    </div>
+                    <a href="{{ url_for('book_appointment') }}" class="text-[11px] font-bold text-brand-600 hover:text-brand-700 flex items-center gap-1 pt-2 border-t border-slate-100">
+                        Book this division <i class="fa-solid fa-arrow-right text-[9px]"></i>
+                    </a>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Admin Banner Callout -->
+<section class="py-12 bg-clinical-navy text-white border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-400/20 text-amber-300 mb-2">
+                <i class="fa-solid fa-shield-halved mr-1.5"></i> Hospital Management Portal
+            </span>
+            <h3 class="text-2xl font-extrabold tracking-tight">Need to oversee appointments &amp; doctors?</h3>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                Hospital admins can sort, download appointments as CSV, re-assign patient doctors, and toggle clinical availability.
+            </p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{{ url_for('admin_login') }}" 
+               class="px-6 py-3.5 text-xs sm:text-sm font-extrabold text-slate-900 bg-amber-400 hover:bg-amber-300 rounded-2xl shadow transition">
+                <i class="fa-solid fa-right-to-bracket mr-2"></i> Admin Login (lucky / 123)
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}

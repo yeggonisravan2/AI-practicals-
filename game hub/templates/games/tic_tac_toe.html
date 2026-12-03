@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Adversarial AI Tic-Tac-Toe</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card-bg: rgba(23, 32, 54, 0.7);
+      --border-color: #334155;
+      --x-color: #38bdf8;
+      --o-color: #f43f5e;
+      --accent: #6366f1;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1e1b4b, var(--bg));
+      color: #f8fafc;
+      margin: 0;
+    }
+    .game-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      padding: 32px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 320px;
+    }
+    h1 {
+      margin: 0 0 10px 0;
+      font-size: 1.8rem;
+      letter-spacing: -0.5px;
+    }
+    #status {
+      font-size: 1rem;
+      margin-bottom: 24px;
+      color: #94a3b8;
+      font-weight: 500;
+      min-height: 24px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 90px);
+      grid-gap: 12px;
+    }
+    .cell {
+      width: 90px;
+      height: 90px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      font-size: 2.5rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+    .cell:hover:not(.taken) {
+      background: rgba(51, 65, 85, 0.5);
+      border-color: #64748b;
+      transform: translateY(-2px);
+    }
+    .cell.x { color: var(--x-color); text-shadow: 0 0 15px rgba(56, 189, 248, 0.4); }
+    .cell.o { color: var(--o-color); text-shadow: 0 0 15px rgba(244, 63, 94, 0.4); }
+    .cell.taken { cursor: not-allowed; }
+
+    .btn {
+      margin-top: 24px;
+      width: 100%;
+      padding: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #ffffff;
+      background: var(--accent);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.9; }
+
+    /* Setup Modal Overlay */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+    .modal {
+      background: #1e293b;
+      padding: 28px;
+      border-radius: 16px;
+      border: 1px solid var(--border-color);
+      width: 290px;
+      text-align: center;
+    }
+    .modal h2 { margin-top: 0; margin-bottom: 20px; font-size: 1.3rem; }
+    .option-group { margin-bottom: 20px; text-align: left; }
+    .option-group label { display: block; font-size: 0.85rem; color: #94a3b8; margin-bottom: 8px; }
+    .segmented-control {
+      display: flex;
+      background: #0f172a;
+      border-radius: 8px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .segmented-control button {
+      flex: 1;
+      padding: 8px;
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .segmented-control button.active {
+      background: var(--accent);
+      color: white;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Setup Overlay Modal -->
+  <div class="overlay" id="setupModal">
+    <div class="modal">
+      <h2>Game Setup</h2>
+      
+      <div class="option-group">
+        <label>CHOOSE YOUR SYMBOL</label>
+        <div class="segmented-control" id="symbolGroup">
+          <button class="active" onclick="selectOption('symbol', 'X')">Play as X</button>
+          <button onclick="selectOption('symbol', 'O')">Play as O</button>
+        </div>
+      </div>
+
+      <div class="option-group">
+        <label>WHO STARTS FIRST?</label>
+        <div class="segmented-control" id="starterGroup">
+          <button class="active" onclick="selectOption('starter', 'Human')">You</button>
+          <button onclick="selectOption('starter', 'AI')">AI</button>
+        </div>
+      </div>
+
+      <button class="btn" onclick="startGame()">Start Match</button>
+    </div>
+  </div>
+
+  <!-- Game Card -->
+  <div class="game-card">
+    <h1>Tic-Tac-Toe</h1>
+    <div id="status">Select settings to play</div>
+
+    <div class="grid" id="grid">
+      <div class="cell" data-idx="0"></div>
+      <div class="cell" data-idx="1"></div>
+      <div class="cell" data-idx="2"></div>
+      <div class="cell" data-idx="3"></div>
+      <div class="cell" data-idx="4"></div>
+      <div class="cell" data-idx="5"></div>
+      <div class="cell" data-idx="6"></div>
+      <div class="cell" data-idx="7"></div>
+      <div class="cell" data-idx="8"></div>
+    </div>
+
+    <button class="btn" onclick="showModal()">New Game</button>
+  </div>
+
+  <script>
+    let board = Array(9).fill("");
+    let isGameOver = false;
+    let humanSymbol = "X";
+    let firstPlayer = "Human";
+
+    const cells = document.querySelectorAll(".cell");
+    const statusText = document.getElementById("status");
+    const setupModal = document.getElementById("setupModal");
+
+    function selectOption(type, value) {
+      const container = document.getElementById(type === 'symbol' ? 'symbolGroup' : 'starterGroup');
+      const buttons = container.querySelectorAll("button");
+      buttons.forEach(btn => btn.classList.remove("active"));
+      event.target.classList.add("active");
+
+      if (type === 'symbol') humanSymbol = value;
+      if (type === 'starter') firstPlayer = value;
+    }
+
+    function showModal() {
+      setupModal.style.display = "flex";
+    }
+
+    async function startGame() {
+      setupModal.style.display = "none";
+      board = Array(9).fill("");
+      isGameOver = false;
+      render();
+
+      if (firstPlayer === "AI") {
+        statusText.textContent = "AI is making the first move...";
+        await requestAIMove();
+      } else {
+        statusText.textContent = `Your turn (${humanSymbol})`;
+      }
+    }
+
+    cells.forEach(cell => {
+      cell.addEventListener("click", () => handleMove(parseInt(cell.dataset.idx)));
+    });
+
+    async function handleMove(idx) {
+      if (board[idx] !== "" || isGameOver) return;
+
+      board[idx] = humanSymbol;
+      render();
+
+      statusText.textContent = "AI is thinking...";
+      await requestAIMove();
+    }
+
+    async function requestAIMove() {
+      const res = await fetch("/move", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ board, human_symbol: humanSymbol })
+      });
+      const data = await res.json();
+      board = data.board;
+      render();
+
+      if (data.winner) {
+        isGameOver = true;
+        if (data.winner === "Tie") {
+          statusText.textContent = "It's a draw!";
+        } else if (data.winner === humanSymbol) {
+          statusText.textContent = "🎉 You win!";
+        } else {
+          statusText.textContent = "🤖 AI wins!";
+        }
+      } else {
+        statusText.textContent = `Your turn (${humanSymbol})`;
+      }
+    }
+
+    function render() {
+      cells.forEach((cell, idx) => {
+        cell.textContent = board[idx];
+        cell.className = "cell " + (board[idx] ? board[idx].toLowerCase() + " taken" : "");
+      });
+    }
+  </script>
+</body>
+</html>

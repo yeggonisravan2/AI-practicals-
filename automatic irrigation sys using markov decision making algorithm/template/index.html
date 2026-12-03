@@ -1,0 +1,1867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Greenfield Telemetry — Smart MDP Farm</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --surface: #fcfbf8;
+      --surface-alt: #efeae0;
+      --border: #dfd8ca;
+      --ink: #1e2920;
+      --ink-soft: #5c665d;
+      --forest: #2d5a3d;
+      --forest-hover: #224730;
+      --water: #0284c7;
+      --water-soft: #e0f2fe;
+      --clay: #c25927;
+      --clay-soft: #ffedd5;
+      --danger: #b91c1c;
+      --shadow-sm: 0 1px 2px rgba(30, 41, 32, 0.06);
+      --shadow-md: 0 8px 24px rgba(30, 41, 32, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 28px 24px 48px;
+      transition: background 0.8s ease;
+    }
+
+    body.heatwave-active {
+      background: #f6ede0;
+    }
+
+    .container {
+      max-width: 1260px;
+      margin: 0 auto;
+    }
+
+    /* Top Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand h1 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .brand p {
+      color: var(--ink-soft);
+      font-size: 0.92rem;
+      margin-top: 4px;
+    }
+
+    .weather-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .sun-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #eab308;
+      box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.22);
+      transition: all 0.4s ease;
+    }
+
+    body.heatwave-active .sun-dot {
+      background: #ea580c;
+      box-shadow: 0 0 12px 5px rgba(234, 88, 12, 0.35);
+    }
+
+    /* Main Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.75fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: var(--shadow-md);
+    }
+
+    /* Controls Bar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 9px 15px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--forest);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--forest-hover); }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover { background: #e6dfd1; }
+
+    .btn-drought {
+      background: var(--clay-soft);
+      color: #9a3412;
+      border-color: #fed7aa;
+    }
+    .btn-drought:hover { background: #fde2c4; }
+
+    .btn-running {
+      background: #b45309;
+      color: #fff;
+    }
+
+    .toggles {
+      display: flex;
+      gap: 14px;
+      margin-left: auto;
+      flex-wrap: wrap;
+    }
+
+    .switch-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .switch-label input {
+      accent-color: var(--forest);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    /* Realistic Farm Enclosure (Grass Meadow + Pipes) */
+    .farm-field {
+      position: relative;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(134, 179, 98, 0.35), transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(74, 124, 58, 0.35), transparent 50%),
+        linear-gradient(160deg, #638b4e 0%, #4d733d 100%);
+      border-radius: 16px;
+      padding: 22px;
+      border: 4px solid #6b4f35;
+      box-shadow: inset 0 4px 18px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+      transition: filter 0.6s ease;
+    }
+
+    body.heatwave-active .farm-field {
+      filter: sepia(0.18) saturate(1.15) brightness(1.03);
+    }
+
+    /* Main Irrigation Pipe running vertically on the left */
+    .main-pipe {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 10px;
+      width: 6px;
+      background: linear-gradient(90deg, #334155, #64748b, #1e293b);
+      border-radius: 3px;
+      opacity: 0.85;
+    }
+
+    .farm-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      position: relative;
+      z-index: 2;
+    }
+
+    @media (max-width: 640px) {
+      .farm-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* Individual Raised Wooden Farm Bed */
+    .bed-frame {
+      background: linear-gradient(145deg, #7c5838, #593d25);
+      padding: 7px;
+      border-radius: 12px;
+      box-shadow:
+        0 10px 18px rgba(18, 28, 15, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .bed-frame:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 22px rgba(18, 28, 15, 0.42);
+    }
+
+    .plot {
+      position: relative;
+      height: 185px;
+      border-radius: 7px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px;
+      box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.4);
+      transition: background 0.9s ease;
+    }
+
+    /* Soil Textures & Furrows */
+    .soil-furrows {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.12) 0px,
+        rgba(0, 0, 0, 0.12) 3px,
+        rgba(255, 255, 255, 0.04) 3px,
+        rgba(255, 255, 255, 0.04) 22px
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Granular Earth Overlay using SVG Noise */
+    .soil-grain {
+      position: absolute;
+      inset: 0;
+      opacity: 0.28;
+      pointer-events: none;
+      z-index: 1;
+      mix-blend-mode: overlay;
+    }
+
+    /* State-specific realistic soil colors */
+    .state-critical-dry {
+      background: radial-gradient(circle at 50% 45%, #c59b6d 0%, #9f754a 100%);
+    }
+    .state-dry {
+      background: radial-gradient(circle at 50% 45%, #9e764d 0%, #7a5836 100%);
+    }
+    .state-optimal {
+      background: radial-gradient(circle at 50% 45%, #5c3d24 0%, #3d2614 100%);
+    }
+    .state-moist {
+      background: radial-gradient(circle at 50% 45%, #422b19 0%, #2a1a0e 100%);
+    }
+    .state-waterlogged {
+      background: radial-gradient(circle at 50% 45%, #30241c 0%, #1d1714 100%);
+    }
+
+    /* Realistic Cracked Dry Earth SVG Layer */
+    .cracks-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+    .state-critical-dry .cracks-layer { opacity: 0.78; }
+    .state-dry .cracks-layer { opacity: 0.32; }
+
+    /* Waterlogged Shimmering Puddles */
+    .puddle-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+      background:
+        radial-gradient(ellipse 55% 32% at 35% 65%, rgba(125, 211, 252, 0.42), rgba(14, 116, 144, 0.35) 60%, transparent 72%),
+        radial-gradient(ellipse 45% 26% at 72% 40%, rgba(186, 230, 253, 0.35), rgba(14, 116, 144, 0.28) 60%, transparent 75%);
+    }
+    .state-waterlogged .puddle-layer { opacity: 1; }
+
+    /* Realistic Crop Row Container */
+    .crop-field {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-end;
+      height: 82px;
+      padding: 0 6px;
+    }
+
+    .plant-svg {
+      width: 44px;
+      height: 68px;
+      overflow: visible;
+      transform-origin: bottom center;
+      transition: transform 0.7s ease, filter 0.7s ease;
+    }
+
+    .state-optimal .plant-svg,
+    .state-moist .plant-svg {
+      animation: breeze 3.6s ease-in-out infinite;
+    }
+    .plant-svg:nth-child(2) { animation-delay: 0.6s; transform: scale(1.08); }
+    .plant-svg:nth-child(3) { animation-delay: 1.2s; transform: scale(0.95); }
+
+    .state-critical-dry .plant-svg {
+      transform: scaleY(0.68) rotate(14deg);
+      filter: sepia(0.85) saturate(0.7) brightness(0.95);
+    }
+    .state-dry .plant-svg {
+      transform: scaleY(0.84) rotate(6deg);
+      filter: sepia(0.35) saturate(0.85);
+    }
+    .state-waterlogged .plant-svg {
+      transform: scaleY(0.88) rotate(-8deg);
+      filter: saturate(0.75) brightness(0.85);
+    }
+
+    @keyframes breeze {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(3deg); }
+    }
+
+    /* Top Label & Brass Sprinkler */
+    .plot-top {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .plot-id {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(20, 26, 20, 0.62);
+      backdrop-filter: blur(4px);
+      padding: 3px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .sensor-tag {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+    }
+
+    .plot-bottom {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status-chip {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 7px;
+      border-radius: 5px;
+      color: #fff;
+      background: rgba(20, 26, 20, 0.65);
+    }
+
+    .plot.watering .status-chip {
+      background: #0284c7;
+    }
+
+    .mini-bar {
+      flex: 1;
+      height: 5px;
+      background: rgba(0, 0, 0, 0.45);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .mini-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: #38bdf8;
+      transition: width 0.6s ease, background 0.4s ease;
+    }
+
+    .state-critical-dry .mini-fill { background: #ef4444; }
+    .state-dry .mini-fill { background: #f59e0b; }
+    .state-optimal .mini-fill { background: #4ade80; }
+
+    /* Realistic Sprinkler System & Watering Animation */
+    .sprinkler-rig {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .sprinkler-nozzle {
+      position: absolute;
+      top: -2px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 24px;
+      height: 12px;
+      background: linear-gradient(180deg, #b45309, #d97706 60%, #78350f);
+      border-radius: 0 0 6px 6px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+    }
+
+    .spray-overlay {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .plot.watering .spray-overlay {
+      opacity: 1;
+    }
+
+    /* Fine cooling mist cone */
+    .mist-cone {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 110%;
+      height: 100%;
+      background: radial-gradient(ellipse at 50% 0%, rgba(186, 230, 253, 0.42) 0%, rgba(56, 189, 248, 0.14) 55%, transparent 80%);
+      animation: mistPulse 1.1s ease-in-out infinite;
+    }
+
+    @keyframes mistPulse {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+
+    /* Spraying water streams */
+    .stream {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      width: 2.5px;
+      height: 16px;
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.95), rgba(56, 189, 248, 0.2));
+      border-radius: 99px;
+      opacity: 0;
+    }
+
+    .plot.watering .stream {
+      animation: sprayArc 0.65s linear infinite;
+    }
+
+    .stream.s1 { --dx: -58px; --rot: 22deg; animation-delay: 0.0s; }
+    .stream.s2 { --dx: -34px; --rot: 13deg; animation-delay: 0.14s; }
+    .stream.s3 { --dx: -12px; --rot: 4deg;  animation-delay: 0.28s; }
+    .stream.s4 { --dx: 12px;  --rot: -4deg; animation-delay: 0.08s; }
+    .stream.s5 { --dx: 34px;  --rot: -13deg; animation-delay: 0.22s; }
+    .stream.s6 { --dx: 58px;  --rot: -22deg; animation-delay: 0.36s; }
+    .stream.s7 { --dx: -45px; --rot: 17deg; animation-delay: 0.42s; }
+    .stream.s8 { --dx: 45px;  --rot: -17deg; animation-delay: 0.48s; }
+
+    @keyframes sprayArc {
+      0% {
+        transform: translate(0, 0) rotate(var(--rot)) scaleY(0.8);
+        opacity: 0.95;
+      }
+      80% {
+        opacity: 0.85;
+      }
+      100% {
+        transform: translate(var(--dx), 152px) rotate(var(--rot)) scaleY(1.3);
+        opacity: 0;
+      }
+    }
+
+    /* Splash Ripples on Soil */
+    .splash {
+      position: absolute;
+      width: 18px;
+      height: 8px;
+      border: 1.5px solid rgba(186, 230, 253, 0.8);
+      border-radius: 50%;
+      opacity: 0;
+    }
+
+    .plot.watering .splash {
+      animation: ripple 0.75s ease-out infinite;
+    }
+
+    .splash.r1 { bottom: 26px; left: 22%; animation-delay: 0.1s; }
+    .splash.r2 { bottom: 42px; left: 48%; animation-delay: 0.32s; }
+    .splash.r3 { bottom: 22px; left: 72%; animation-delay: 0.52s; }
+
+    @keyframes ripple {
+      0% { transform: scale(0.3); opacity: 0.9; }
+      100% { transform: scale(1.7); opacity: 0; }
+    }
+
+    .hint-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+      font-size: 0.8rem;
+      color: var(--ink-soft);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Right Sidebar */
+    .section-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 1.15rem;
+      margin-bottom: 14px;
+      color: var(--ink);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+
+    .kpi-val {
+      font-variant-numeric: tabular-nums;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--forest);
+    }
+
+    .kpi-lbl {
+      font-size: 0.74rem;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    /* Human Field Log */
+    .field-note {
+      background: var(--surface-alt);
+      border-left: 4px solid var(--forest);
+      border-radius: 0 10px 10px 0;
+      padding: 12px 14px;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      color: var(--ink);
+      margin-bottom: 20px;
+    }
+
+    .field-note strong {
+      display: block;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-soft);
+      margin-bottom: 4px;
+    }
+
+    /* MDP Policy Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th {
+      text-align: left;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-soft);
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 10px 6px;
+      border-bottom: 1px solid #ede8de;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .state-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 7px;
+    }
+
+    .pill-water {
+      display: inline-block;
+      background: var(--water-soft);
+      color: #0369a1;
+      font-weight: 700;
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .pill-wait {
+      display: inline-block;
+      background: var(--surface-alt);
+      color: var(--ink-soft);
+      font-weight: 600;
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Hidden SVG Filter for Realistic Granular Soil Texture -->
+  <svg width="0" height="0" style="position:absolute;">
+    <defs>
+      <filter id="soilNoise">
+        <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="3" stitchTiles="stitch" />
+        <feColorMatrix type="saturate" values="0" />
+      </filter>
+    </defs>
+  </svg>
+
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Greenfield Irrigation Desk</h1>
+        <p>Live soil moisture monitoring guided by Markov Decision Process (Value Iteration)</p>
+      </div>
+      <div class="weather-pill">
+        <span class="sun-dot"></span>
+        <span id="weatherText">Mild Daylight · Normal Evaporation</span>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- Left: Realistic Virtual Farm -->
+      <section class="panel">
+        <div class="toolbar">
+          <button class="btn-primary" onclick="stepFarm()">Step Cycle</button>
+          <button id="autoBtn" class="btn-secondary" onclick="toggleAuto()">▶ Start Auto-Run</button>
+          <button class="btn-drought" onclick="triggerDrought()">Simulate Drought</button>
+          <button class="btn-secondary" onclick="resetFarm()">Reset</button>
+
+          <div class="toggles">
+            <label class="switch-label">
+              <input type="checkbox" id="mdpToggle" checked /> MDP Autopilot
+            </label>
+            <label class="switch-label">
+              <input type="checkbox" id="heatwaveToggle" onchange="updateWeatherUI()" /> Heatwave
+            </label>
+          </div>
+        </div>
+
+        <div class="farm-field">
+          <div class="main-pipe"></div>
+          <div id="farmGrid" class="farm-grid"></div>
+        </div>
+
+        <div class="hint-bar">
+          <span>Click any raised bed to manually run its sprinkler.</span>
+          <span>Optimal band: <strong>40% – 70%</strong> soil moisture</span>
+        </div>
+      </section>
+
+      <!-- Right: Agronomist Telemetry & MDP Policy -->
+      <aside class="panel">
+        <h2 class="section-title">Field Summary</h2>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div id="tickVal" class="kpi-val">0</div>
+            <div class="kpi-lbl">Cycles</div>
+          </div>
+          <div class="kpi-card">
+            <div id="avgMoisture" class="kpi-val">0%</div>
+            <div class="kpi-lbl">Avg Moisture</div>
+          </div>
+          <div class="kpi-card">
+            <div id="waterCount" class="kpi-val">0</div>
+            <div class="kpi-lbl">Irrigations</div>
+          </div>
+        </div>
+
+        <div class="field-note">
+          <strong>Agronomist Log</strong>
+          <span id="fieldNoteText">Waiting for first measurement cycle. Dry beds below 40% will trigger automatic irrigation.</span>
+        </div>
+
+        <h2 class="section-title" style="margin-bottom: 8px;">MDP Optimal Policy</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Soil State</th>
+              <th>Value V*(s)</th>
+              <th>Decision</th>
+            </tr>
+          </thead>
+          <tbody id="mdpTableBody"></tbody>
+        </table>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    let autoTimer = null;
+
+    const STATE_COLORS = {
+      "Critical Dry": "#c25927",
+      "Dry": "#d97706",
+      "Optimal": "#2d5a3d",
+      "Moist": "#0284c7",
+      "Waterlogged": "#1d4ed8",
+    };
+
+    function stateToClass(name) {
+      return "state-" + name.toLowerCase().replace(/\s+/g, "-");
+    }
+
+    function plantSVG() {
+      return `
+        <svg class="plant-svg" viewBox="0 0 60 80" fill="none">
+          <!-- Shadow on dirt -->
+          <ellipse cx="30" cy="74" rx="14" ry="4" fill="rgba(0,0,0,0.28)" />
+          <!-- Main Stem -->
+          <path d="M30 73 C30 55, 29 38, 30 16" stroke="#2f6f3e" stroke-width="3.5" stroke-linecap="round"/>
+          <!-- Left Lower Leaf -->
+          <path d="M29 58 C18 55, 10 46, 8 36 C17 38, 25 45, 29 53 Z" fill="#3f8f4e"/>
+          <!-- Right Lower Leaf -->
+          <path d="M31 54 C42 50, 50 41, 52 31 C43 34, 35 41, 31 49 Z" fill="#347d43"/>
+          <!-- Left Upper Leaf -->
+          <path d="M29 38 C20 33, 14 23, 15 14 C23 19, 28 27, 29 35 Z" fill="#4da85c"/>
+          <!-- Right Upper Leaf -->
+          <path d="M31 33 C40 28, 46 19, 45 10 C37 15, 32 23, 31 30 Z" fill="#439952"/>
+          <!-- Crown Sprout -->
+          <path d="M30 19 C26 11, 28 5, 30 2 C32 5, 34 11, 30 19 Z" fill="#65c473"/>
+        </svg>
+      `;
+    }
+
+    function cracksSVG() {
+      return `
+        <svg class="cracks-layer" viewBox="0 0 200 185" preserveAspectRatio="none">
+          <path d="M18 0 L34 36 L12 72 M34 36 L68 54 L92 38 L120 62 M68 54 L60 105 L88 135 L76 185
+                   M148 0 L132 45 L168 78 L152 128 L184 162 M132 45 L92 38 M0 124 L42 118 L60 105
+                   M152 128 L112 142 L88 135"
+                stroke="#4a2e16" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `;
+    }
+
+    function updateWeatherUI() {
+      const heatwave = document.getElementById("heatwaveToggle").checked;
+      document.body.classList.toggle("heatwave-active", heatwave);
+      document.getElementById("weatherText").textContent = heatwave
+        ? "Heatwave Alert · High Evaporation"
+        : "Mild Daylight · Normal Evaporation";
+    }
+
+    function updateFieldNote(plots, useMdp) {
+      const wateringPlots = plots.filter(p => p.is_watering).map(p => `#${p.id + 1}`);
+      const dryPlots = plots.filter(p => p.moisture < 40).length;
+      const noteEl = document.getElementById("fieldNoteText");
+
+      if (wateringPlots.length > 0) {
+        noteEl.textContent = `Irrigating Bed ${wateringPlots.join(", ")} to restore optimal root moisture.`;
+      } else if (dryPlots > 0 && !useMdp) {
+        noteEl.textContent = `${dryPlots} bed(s) are drying out, but MDP Autopilot is switched off.`;
+      } else {
+        noteEl.textContent = "All beds are holding healthy moisture levels. Sprinklers paused to conserve water.";
+      }
+    }
+
+    function render(data) {
+      const grid = document.getElementById("farmGrid");
+      grid.innerHTML = "";
+
+      let sumMoisture = 0;
+
+      data.plots.forEach((plot) => {
+        sumMoisture += plot.moisture;
+
+        const frame = document.createElement("div");
+        frame.className = "bed-frame";
+        frame.onclick = () => manualWater(plot.id);
+        frame.title = `Bed #${plot.id + 1}: ${plot.moisture}% (${plot.state}) — Click to water manually`;
+
+        frame.innerHTML = `
+          <div class="plot ${stateToClass(plot.state)} ${plot.is_watering ? "watering" : ""}">
+            <div class="soil-furrows"></div>
+            <div class="soil-grain" style="filter: url(#soilNoise); background: #888;"></div>
+            ${cracksSVG()}
+            <div class="puddle-layer"></div>
+
+            <div class="sprinkler-rig">
+              <div class="sprinkler-nozzle"></div>
+              <div class="spray-overlay">
+                <div class="mist-cone"></div>
+                <div class="stream s1"></div><div class="stream s2"></div>
+                <div class="stream s3"></div><div class="stream s4"></div>
+                <div class="stream s5"></div><div class="stream s6"></div>
+                <div class="stream s7"></div><div class="stream s8"></div>
+                <div class="splash r1"></div><div class="splash r2"></div><div class="splash r3"></div>
+              </div>
+            </div>
+
+            <div class="plot-top">
+              <span class="plot-id">Bed ${plot.id + 1}</span>
+              <span class="sensor-tag">${plot.moisture}%</span>
+            </div>
+
+            <div class="crop-field">
+              ${plantSVG()}
+              ${plantSVG()}
+              ${plantSVG()}
+            </div>
+
+            <div class="plot-bottom">
+              <span class="status-chip">${plot.is_watering ? "Watering" : plot.state}</span>
+              <div class="mini-bar">
+                <div class="mini-fill" style="width:${plot.moisture}%"></div>
+              </div>
+            </div>
+          </div>
+        `;
+        grid.appendChild(frame);
+      });
+
+      document.getElementById("tickVal").textContent = data.tick;
+      document.getElementById("avgMoisture").textContent =
+        (sumMoisture / data.plots.length).toFixed(1) + "%";
+      document.getElementById("waterCount").textContent = data.total_waterings;
+
+      const useMdp = document.getElementById("mdpToggle").checked;
+      if (data.tick > 0) updateFieldNote(data.plots, useMdp);
+
+      const tbody = document.getElementById("mdpTableBody");
+      tbody.innerHTML = data.mdp_table.map((row) => `
+        <tr>
+          <td>
+            <span class="state-dot" style="background:${STATE_COLORS[row.name] || '#64748b'}"></span>
+            ${row.name}
+          </td>
+          <td>${row.value}</td>
+          <td>
+            <span class="${row.optimal_action === "WATER" ? "pill-water" : "pill-wait"}">
+              ${row.optimal_action === "WATER" ? "Irrigate" : "Hold"}
+            </span>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function fetchState() {
+      const res = await fetch("/api/state");
+      render(await res.json());
+    }
+
+    async function stepFarm() {
+      const use_mdp = document.getElementById("mdpToggle").checked;
+      const heatwave = document.getElementById("heatwaveToggle").checked;
+      const res = await fetch("/api/step", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ use_mdp, heatwave }),
+      });
+      render(await res.json());
+    }
+
+    async function triggerDrought() {
+      const res = await fetch("/api/drought", { method: "POST" });
+      render(await res.json());
+      document.getElementById("fieldNoteText").textContent =
+        "Sudden drought detected — soil moisture dropped sharply across all beds.";
+    }
+
+    async function manualWater(plotId) {
+      const res = await fetch(`/api/water/${plotId}`, { method: "POST" });
+      render(await res.json());
+      document.getElementById("fieldNoteText").textContent =
+        `Manual override: ran sprinkler on Bed #${plotId + 1}.`;
+    }
+
+    async function resetFarm() {
+      const res = await fetch("/api/reset", { method: "POST" });
+      render(await res.json());
+      document.getElementById("fieldNoteText").textContent =
+        "Farm reset to initial dry soil readings. Ready for next cycle.";
+    }
+
+    function toggleAuto() {
+      const btn = document.getElementById("autoBtn");
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        btn.textContent = "▶ Start Auto-Run";
+        btn.className = "btn-secondary";
+      } else {
+        stepFarm();
+        autoTimer = setInterval(stepFarm, 1500);
+        btn.textContent = "❚❚ Pause Auto-Run";
+        btn.className = "btn-running";
+      }
+    }
+
+    fetchState();
+  </script>
+</body>
+</html>
+```Replace the contents of your `index.html` with the code below. No changes to `app.py` or `mdp.py` are needed.
+
+This redesign replaces the dark dashboard with a **daylight agritech field-journal aesthetic** and upgrades the farm with:
+* **Dynamic sky & weather header** that shifts into a blazing heatwave when toggled.
+* **Wooden raised-bed farm plots** with furrow lines, organic soil grain, SVG dry-earth cracks that deepen as moisture drops, and shimmering puddles when waterlogged.
+* **Animated SVG crops** that visibly wilt, turn yellow/brown, and shrink when dry, or stand tall and lush green when optimal.
+* **Realistic sprinkler irrigation** with arcing mist, falling water droplets, and soil splash ripples.
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Greenfield Smart Farm — MDP Irrigation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --surface: #ffffff;
+      --surface-soft: #faf8f3;
+      --ink: #232b24;
+      --muted: #647066;
+      --border: #e3ded2;
+      --forest: #2f5d42;
+      --forest-hover: #244a34;
+      --water: #0284c7;
+      --amber: #d97706;
+      --danger: #dc2626;
+      --wood-light: #a4754b;
+      --wood-dark: #6b472a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+      padding: 28px 20px 48px;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand h1 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 2px;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--forest);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .live-dot.running {
+      background: #16a34a;
+      box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.2);
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.2); opacity: 0.7; }
+    }
+
+    /* Main Grid */
+    .layout {
+      display: grid;
+      grid-template-columns: 1.85fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(35, 43, 36, 0.04);
+    }
+
+    /* Controls Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 9px 15px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    button:active { transform: translateY(1px); }
+
+    .btn-primary { background: var(--forest); color: #fff; }
+    .btn-primary:hover { background: var(--forest-hover); }
+
+    .btn-secondary { background: var(--surface-soft); color: var(--ink); border-color: var(--border); }
+    .btn-secondary:hover { background: #ede9df; }
+
+    .btn-drought { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .btn-drought:hover { background: #fde68a; }
+
+    .btn-stop { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+
+    .toggles {
+      display: flex;
+      gap: 14px;
+      margin-left: auto;
+      flex-wrap: wrap;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-label input {
+      accent-color: var(--forest);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    /* Realistic Farm Environment */
+    .farm-scene {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid #d6cfc0;
+      background: #879e6b;
+      box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Sky Banner */
+    .sky-bar {
+      height: 54px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(180deg, #9ad3f5 0%, #d8eefc 100%);
+      border-bottom: 3px solid #6b8e4e;
+      transition: background 0.8s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sky-bar.heatwave {
+      background: linear-gradient(180deg, #f59e0b 0%, #fde68a 100%);
+      border-bottom-color: #b45309;
+    }
+
+    .weather-text {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #1e3a5f;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 2;
+    }
+    .sky-bar.heatwave .weather-text { color: #78350f; }
+
+    .sun {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff7cc 0%, #facc15 65%, #f59e0b 100%);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.85);
+      transition: transform 0.6s ease, box-shadow 0.6s ease;
+    }
+    .sky-bar.heatwave .sun {
+      transform: scale(1.3);
+      box-shadow: 0 0 32px rgba(234, 88, 12, 0.95);
+    }
+
+    /* Grassy Field + Raised Beds */
+    .field-ground {
+      padding: 18px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 40%),
+        repeating-linear-gradient(135deg, rgba(40, 65, 30, 0.06) 0 8px, transparent 8px 16px),
+        linear-gradient(180deg, #769458 0%, #648248 100%);
+    }
+
+    .farm-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 640px) {
+      .farm-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* Individual Raised-Bed Soil Plot */
+    .plot {
+      position: relative;
+      height: 186px;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      overflow: hidden;
+      /* Wooden raised bed frame */
+      border: 5px solid var(--wood-light);
+      box-shadow:
+        inset 0 4px 10px rgba(0, 0, 0, 0.35),
+        0 6px 14px rgba(25, 35, 18, 0.28),
+        0 0 0 1px var(--wood-dark);
+      transition: transform 0.2s ease, background 0.7s ease;
+    }
+
+    .plot:hover {
+      transform: translateY(-2px);
+    }
+
+    /* Realistic Soil Textures */
+    .soil-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      transition: background 0.8s ease;
+    }
+
+    /* Furrow lines */
+    .soil-layer::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.12) 0px,
+        rgba(0, 0, 0, 0.12) 3px,
+        transparent 3px,
+        transparent 16px
+      );
+      opacity: 0.55;
+    }
+
+    .state-critical-dry .soil-layer {
+      background: radial-gradient(circle at 50% 40%, #c49a6c 0%, #9e754a 100%);
+    }
+    .state-dry .soil-layer {
+      background: radial-gradient(circle at 50% 40%, #9d754c 0%, #7a5836 100%);
+    }
+    .state-optimal .soil-layer {
+      background: radial-gradient(circle at 50% 40%, #5e3e24 0%, #422a17 100%);
+    }
+    .state-moist .soil-layer {
+      background: radial-gradient(circle at 50% 40%, #472e1a 0%, #2f1d10 100%);
+    }
+    .state-waterlogged .soil-layer {
+      background:
+        radial-gradient(ellipse at 35% 65%, rgba(125, 211, 252, 0.45) 0%, transparent 55%),
+        radial-gradient(ellipse at 70% 45%, rgba(56, 189, 248, 0.4) 0%, transparent 50%),
+        #2b1b10;
+    }
+
+    /* SVG Cracks Overlay for Dried Land */
+    .cracks-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.7s ease;
+    }
+    .state-dry .cracks-svg { opacity: 0.45; }
+    .state-critical-dry .cracks-svg { opacity: 0.9; }
+
+    /* Plot Header */
+    .plot-top {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .plot-id {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(28, 25, 23, 0.6);
+      padding: 2px 8px;
+      border-radius: 6px;
+      backdrop-filter: blur(2px);
+    }
+
+    .status-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+    .plot.watering .status-tag {
+      background: #0284c7;
+      color: #fff;
+    }
+    .state-critical-dry .status-tag { background: #fee2e2; color: #991b1b; }
+    .state-optimal .status-tag { background: #dcfce7; color: #166534; }
+
+    /* Realistic SVG Crop */
+    .crop-stage {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      height: 82px;
+      pointer-events: none;
+    }
+
+    .plant-svg {
+      width: 78px;
+      height: 78px;
+      filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.35));
+      transform-origin: bottom center;
+      transition: transform 0.6s ease, filter 0.6s ease;
+    }
+
+    .state-critical-dry .plant-svg {
+      transform: scale(0.72) rotate(14deg) skewX(6deg);
+    }
+    .state-dry .plant-svg {
+      transform: scale(0.86) rotate(6deg);
+    }
+    .state-optimal .plant-svg {
+      transform: scale(1.06);
+      animation: breeze 3.5s ease-in-out infinite;
+    }
+    .state-moist .plant-svg {
+      transform: scale(1.0);
+      animation: breeze 4s ease-in-out infinite;
+    }
+
+    @keyframes breeze {
+      0%, 100% { transform: scale(1.04) rotate(-1.5deg); }
+      50% { transform: scale(1.04) rotate(2deg); }
+    }
+
+    /* Moisture Meter */
+    .meter-box {
+      position: relative;
+      z-index: 3;
+      background: rgba(20, 20, 18, 0.58);
+      padding: 5px 8px;
+      border-radius: 7px;
+      backdrop-filter: blur(2px);
+    }
+
+    .meter-text {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: #f8fafc;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .meter-track {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.55s ease, background 0.55s ease;
+    }
+
+    /* Realistic Sprinkler & Watering Animation */
+    .irrigation-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .plot.watering .irrigation-layer { opacity: 1; }
+
+    .sprinkler-head {
+      position: absolute;
+      top: -2px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 28px;
+      height: 10px;
+      background: linear-gradient(180deg, #94a3b8, #475569);
+      border-radius: 0 0 8px 8px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+    }
+
+    .mist-cone {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 140%;
+      height: 145px;
+      background: radial-gradient(ellipse at top center, rgba(186, 230, 253, 0.42) 0%, rgba(56, 189, 248, 0.1) 55%, transparent 80%);
+      animation: mistPulse 0.7s ease-in-out infinite alternate;
+    }
+
+    @keyframes mistPulse {
+      from { opacity: 0.65; }
+      to { opacity: 1; }
+    }
+
+    .drop {
+      position: absolute;
+      top: 10px;
+      width: 3px;
+      height: 14px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.2), #bae6fd);
+      border-radius: 999px;
+      animation: rainFall 0.6s linear infinite;
+    }
+    .drop:nth-child(3) { left: 20%; animation-delay: 0.05s; }
+    .drop:nth-child(4) { left: 32%; animation-delay: 0.28s; }
+    .drop:nth-child(5) { left: 45%; animation-delay: 0.12s; }
+    .drop:nth-child(6) { left: 56%; animation-delay: 0.36s; }
+    .drop:nth-child(7) { left: 68%; animation-delay: 0.18s; }
+    .drop:nth-child(8) { left: 80%; animation-delay: 0.42s; }
+
+    @keyframes rainFall {
+      0%   { transform: translateY(0) scaleY(1); opacity: 0.95; }
+      85%  { opacity: 0.85; }
+      100% { transform: translateY(155px) scaleY(0.6); opacity: 0; }
+    }
+
+    .ripple {
+      position: absolute;
+      bottom: 34px;
+      left: 50%;
+      width: 24px;
+      height: 8px;
+      border: 1.5px solid rgba(186, 230, 253, 0.75);
+      border-radius: 50%;
+      transform: translateX(-50%) scale(0.4);
+      animation: rippleOut 0.85s ease-out infinite;
+    }
+
+    @keyframes rippleOut {
+      0%   { transform: translateX(-50%) scale(0.4); opacity: 0.9; }
+      100% { transform: translateX(-50%) scale(2.2); opacity: 0; }
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+
+    /* Right Sidebar: Telemetry & MDP */
+    .section-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 1.15rem;
+      margin-bottom: 14px;
+      color: var(--ink);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .kpi {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+    .kpi-val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--forest);
+    }
+    .kpi-lbl {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .policy-note {
+      background: #f0f7f3;
+      border: 1px solid #cce3d6;
+      color: #234733;
+      font-size: 0.82rem;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .pill-water {
+      display: inline-block;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-weight: 700;
+      font-size: 0.74rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .pill-wait {
+      display: inline-block;
+      background: #f1f5f9;
+      color: #64748b;
+      font-weight: 600;
+      font-size: 0.74rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Greenfield Smart Farm</h1>
+        <p>Automated soil-moisture monitoring &amp; Markov Decision Process irrigation</p>
+      </div>
+      <div class="live-pill">
+        <span id="liveDot" class="live-dot"></span>
+        <span id="liveLabel">Simulation Paused</span>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- Left: Virtual Farm -->
+      <div class="card">
+        <div class="toolbar">
+          <button id="autoBtn" class="btn-primary" onclick="toggleAuto()">Start Irrigation</button>
+          <button class="btn-secondary" onclick="stepFarm()">Step Once</button>
+          <button class="btn-drought" onclick="triggerDrought()">Simulate Dry Spell</button>
+          <button class="btn-secondary" onclick="resetFarm()">Reset</button>
+
+          <div class="toggles">
+            <label class="toggle-label">
+              <input type="checkbox" id="mdpToggle" checked /> MDP Auto-Water
+            </label>
+            <label class="toggle-label">
+              <input type="checkbox" id="heatwaveToggle" onchange="updateWeatherUI()" /> Heatwave
+            </label>
+          </div>
+        </div>
+
+        <div class="farm-scene">
+          <div id="skyBar" class="sky-bar">
+            <div class="weather-text">
+              <span id="weatherLabel">Mild Daylight · Normal Evaporation</span>
+            </div>
+            <div class="sun"></div>
+          </div>
+
+          <div class="field-ground">
+            <div id="farmGrid" class="farm-grid"></div>
+          </div>
+        </div>
+
+        <p class="hint">Click any raised bed to manually water that plot and watch the soil and crop respond.</p>
+      </div>
+
+      <!-- Right: MDP Policy & Telemetry -->
+      <div class="card">
+        <h2 class="section-title">Field Telemetry</h2>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div id="tickVal" class="kpi-val">0</div>
+            <div class="kpi-lbl">Cycle</div>
+          </div>
+          <div class="kpi">
+            <div id="avgMoisture" class="kpi-val">0%</div>
+            <div class="kpi-lbl">Avg Moisture</div>
+          </div>
+          <div class="kpi">
+            <div id="waterCount" class="kpi-val">0</div>
+            <div class="kpi-lbl">Waterings</div>
+          </div>
+        </div>
+
+        <div id="policyNote" class="policy-note">
+          MDP Value Iteration is active. Sprinklers trigger automatically whenever soil drops below 40%.
+        </div>
+
+        <h2 class="section-title" style="font-size: 1rem; margin-bottom: 8px;">Optimal MDP Policy &pi;*(s)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Moisture State</th>
+              <th>Value V*(s)</th>
+              <th>Decision</th>
+            </tr>
+          </thead>
+          <tbody id="mdpTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let autoTimer = null;
+
+    function stateToClass(stateName) {
+      return "state-" + stateName.toLowerCase().replace(/\s+/g, "-");
+    }
+
+    function meterColor(moisture) {
+      if (moisture < 20) return "#ef4444";
+      if (moisture < 40) return "#f59e0b";
+      if (moisture < 70) return "#22c55e";
+      return "#38bdf8";
+    }
+
+    function plantColors(stateName) {
+      switch (stateName) {
+        case "Critical Dry": return { leaf: "#a17c47", stem: "#7c5c32", accent: "#c29b61" };
+        case "Dry":          return { leaf: "#8ea84b", stem: "#6b7d38", accent: "#b5c45e" };
+        case "Optimal":      return { leaf: "#2e8b47", stem: "#1e6331", accent: "#52b768" };
+        case "Moist":        return { leaf: "#257a4c", stem: "#195735", accent: "#43a36d" };
+        default:             return { leaf: "#3f7d6e", stem: "#295449", accent: "#60a5fa" };
+      }
+    }
+
+    function buildPlantSVG(stateName) {
+      const c = plantColors(stateName);
+      return `
+        <svg class="plant-svg" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M40 74 C40 56, 39 42, 40 22" stroke="${c.stem}" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M40 58 C27 56, 18 46, 16 36 C26 37, 36 45, 40 55 Z" fill="${c.leaf}"/>
+          <path d="M40 52 C53 50, 62 40, 64 30 C54 31, 44 39, 40 49 Z" fill="${c.leaf}"/>
+          <path d="M40 40 C29 36, 22 26, 23 16 C32 19, 38 28, 40 38 Z" fill="${c.accent}"/>
+          <path d="M40 34 C50 30, 58 21, 57 12 C48 15, 42 23, 40 32 Z" fill="${c.accent}"/>
+          <ellipse cx="40" cy="18" rx="4.5" ry="8" fill="${c.leaf}"/>
+        </svg>
+      `;
+    }
+
+    const cracksSVG = `
+      <svg class="cracks-svg" viewBox="0 0 200 180" preserveAspectRatio="none">
+        <path d="M18 0 L34 38 L15 72 L42 110 L24 180" stroke="#4a2e16" stroke-width="2" fill="none" opacity="0.8"/>
+        <path d="M34 38 L78 52 L112 24 L152 46 L200 28" stroke="#4a2e16" stroke-width="1.8" fill="none" opacity="0.75"/>
+        <path d="M78 52 L92 104 L68 142 L95 180" stroke="#4a2e16" stroke-width="2" fill="none" opacity="0.8"/>
+        <path d="M92 104 L144 118 L184 92 L200 112" stroke="#4a2e16" stroke-width="1.6" fill="none" opacity="0.7"/>
+        <path d="M144 118 L158 180" stroke="#4a2e16" stroke-width="1.8" fill="none" opacity="0.75"/>
+      </svg>
+    `;
+
+    function updateWeatherUI() {
+      const isHeat = document.getElementById("heatwaveToggle").checked;
+      const sky = document.getElementById("skyBar");
+      const lbl = document.getElementById("weatherLabel");
+      if (isHeat) {
+        sky.classList.add("heatwave");
+        lbl.textContent = "Heatwave Alert · High Evaporation";
+      } else {
+        sky.classList.remove("heatwave");
+        lbl.textContent = "Mild Daylight · Normal Evaporation";
+      }
+    }
+
+    function render(data) {
+      const grid = document.getElementById("farmGrid");
+      grid.innerHTML = "";
+
+      let sumMoisture = 0;
+      let activeSprinklers = 0;
+
+      data.plots.forEach((plot) => {
+        sumMoisture += plot.moisture;
+        if (plot.is_watering) activeSprinklers++;
+
+        const el = document.createElement("div");
+        el.className = `plot ${stateToClass(plot.state)} ${plot.is_watering ? "watering" : ""}`;
+        el.onclick = () => manualWater(plot.id);
+
+        el.innerHTML = `
+          <div class="soil-layer"></div>
+          ${cracksSVG}
+          <div class="irrigation-layer">
+            <div class="sprinkler-head"></div>
+            <div class="mist-cone"></div>
+            <div class="drop"></div><div class="drop"></div><div class="drop"></div>
+            <div class="drop"></div><div class="drop"></div><div class="drop"></div>
+            <div class="ripple"></div>
+          </div>
+
+          <div class="plot-top">
+            <span class="plot-id">Bed ${plot.id + 1}</span>
+            <span class="status-tag">${plot.is_watering ? "Watering" : plot.state}</span>
+          </div>
+
+          <div class="crop-stage">
+            ${buildPlantSVG(plot.state)}
+          </div>
+
+          <div class="meter-box">
+            <div class="meter-text">
+              <span>Soil Moisture</span>
+              <span>${plot.moisture}%</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill" style="width:${plot.moisture}%; background:${meterColor(plot.moisture)};"></div>
+            </div>
+          </div>
+        `;
+        grid.appendChild(el);
+      });
+
+      document.getElementById("tickVal").textContent = data.tick;
+      document.getElementById("avgMoisture").textContent =
+        (sumMoisture / data.plots.length).toFixed(1) + "%";
+      document.getElementById("waterCount").textContent = data.total_waterings;
+
+      const note = document.getElementById("policyNote");
+      if (activeSprinklers > 0) {
+        note.textContent = `MDP irrigated ${activeSprinklers} dry bed${activeSprinklers > 1 ? "s" : ""} this cycle to prevent crop stress.`;
+      } else {
+        note.textContent = "All beds are sufficiently hydrated. MDP is conserving water.";
+      }
+
+      const tbody = document.getElementById("mdpTableBody");
+      tbody.innerHTML = data.mdp_table.map((row) => `
+        <tr>
+          <td><strong>${row.name}</strong></td>
+          <td>${row.value}</td>
+          <td>
+            <span class="${row.optimal_action === "WATER" ? "pill-water" : "pill-wait"}">
+              ${row.optimal_action}
+            </span>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function fetchState() {
+      const res = await fetch("/api/state");
+      render(await res.json());
+    }
+
+    async function stepFarm() {
+      const use_mdp = document.getElementById("mdpToggle").checked;
+      const heatwave = document.getElementById("heatwaveToggle").checked;
+      const res = await fetch("/api/step", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ use_mdp, heatwave }),
+      });
+      render(await res.json());
+    }
+
+    async function triggerDrought() {
+      const res = await fetch("/api/drought", { method: "POST" });
+      render(await res.json());
+    }
+
+    async function manualWater(plotId) {
+      const res = await fetch(`/api/water/${plotId}`, { method: "POST" });
+      render(await res.json());
+    }
+
+    async function resetFarm() {
+      const res = await fetch("/api/reset", { method: "POST" });
+      render(await res.json());
+    }
+
+    function toggleAuto() {
+      const btn = document.getElementById("autoBtn");
+      const dot = document.getElementById("liveDot");
+      const lbl = document.getElementById("liveLabel");
+
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        btn.textContent = "Start Irrigation";
+        btn.className = "btn-primary";
+        dot.classList.remove("running");
+        lbl.textContent = "Simulation Paused";
+      } else {
+        stepFarm();
+        autoTimer = setInterval(stepFarm, 1500);
+        btn.textContent = "Pause Irrigation";
+        btn.className = "btn-stop";
+        dot.classList.add("running");
+        lbl.textContent = "MDP Live Monitoring";
+      }
+    }
+
+    fetchState();
+  </script>
+</body>
+</html>

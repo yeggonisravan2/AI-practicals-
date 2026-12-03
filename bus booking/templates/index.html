@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seat Selection — Express Coach</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-page: #f5f6f8;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f9fafb;
+            --border-light: #e5e7eb;
+            --border-strong: #d1d5db;
+
+            --text-primary: #111827;
+            --text-secondary: #4b5563;
+            --text-muted: #6b7280;
+
+            --accent: #0f766e;
+            --accent-hover: #0d5f59;
+            --accent-soft: #f0fdfa;
+            --accent-border: #5eead4;
+
+            --seat-vacant-bg: #ffffff;
+            --seat-vacant-border: #cbd5e1;
+            --seat-selected-bg: #0f766e;
+            --seat-selected-back: #115e59;
+            --seat-booked-bg: #f1f5f9;
+            --seat-booked-border: #e2e8f0;
+            --seat-booked-text: #94a3b8;
+
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --success: #059669;
+
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 16px;
+            --shadow-card: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
+            --shadow-float: 0 10px 25px -5px rgba(16, 24, 40, 0.12), 0 4px 10px -2px rgba(16, 24, 40, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Navigation Bar */
+        .topbar {
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-light);
+            padding: 16px 24px;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+
+        .topbar-inner {
+            max-width: 1040px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-mark {
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+            background: var(--text-primary);
+            color: #ffffff;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .brand-text h1 {
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            color: var(--text-primary);
+        }
+
+        .brand-text p {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .availability-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-light);
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+        }
+
+        /* Main Workspace */
+        .container {
+            max-width: 1040px;
+            width: 100%;
+            margin: 32px auto;
+            padding: 0 24px 48px;
+            display: grid;
+            grid-template-columns: 1fr 360px;
+            gap: 28px;
+            align-items: start;
+        }
+
+        .card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-card);
+        }
+
+        /* Left Column: Cabin Deck */
+        .deck-card {
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .deck-header {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .deck-header h2 {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .deck-header span {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        /* Legend */
+        .legend {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .legend-swatch {
+            width: 18px;
+            height: 18px;
+            border-radius: 5px;
+            position: relative;
+        }
+
+        .legend-swatch.vacant {
+            background: var(--seat-vacant-bg);
+            border: 1.5px solid var(--seat-vacant-border);
+        }
+
+        .legend-swatch.selected {
+            background: var(--seat-selected-bg);
+            border: 1.5px solid var(--seat-selected-bg);
+        }
+
+        .legend-swatch.booked {
+            background: var(--seat-booked-bg);
+            border: 1.5px solid var(--seat-booked-border);
+        }
+
+        /* Bus Chassis */
+        .bus-chassis {
+            background: var(--bg-subtle);
+            border: 1.5px solid var(--border-strong);
+            border-radius: 36px 36px 20px 20px;
+            padding: 24px 26px 28px;
+            width: 100%;
+            max-width: 348px;
+            position: relative;
+        }
+
+        /* Subtle Windshield Accent */
+        .bus-chassis::before {
+            content: "";
+            display: block;
+            width: 64%;
+            height: 4px;
+            background: #cbd5e1;
+            border-radius: 999px;
+            margin: -10px auto 18px;
+        }
+
+        /* Cockpit Row */
+        .cockpit {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 18px;
+            margin-bottom: 20px;
+            border-bottom: 1px dashed var(--border-strong);
+        }
+
+        .door-tag {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: #eef2f6;
+        }
+
+        .driver-area {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .steering-icon {
+            width: 26px;
+            height: 26px;
+            color: #64748b;
+        }
+
+        /* Seat Grid (2 + Aisle + 2) */
+        .bus-layout {
+            display: grid;
+            grid-template-columns: repeat(2, 54px) 1fr repeat(2, 54px);
+            row-gap: 14px;
+            column-gap: 10px;
+            align-items: center;
+            justify-items: center;
+        }
+
+        .aisle-spacer {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .aisle-label {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.14em;
+            color: #94a3b8;
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            user-select: none;
+        }
+
+        /* Realistic Top-Down Seat Button */
+        .seat {
+            position: relative;
+            width: 52px;
+            height: 54px;
+            border-radius: 9px 9px 11px 11px;
+            border: 1.5px solid var(--seat-vacant-border);
+            background: var(--seat-vacant-bg);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding-bottom: 6px;
+            transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+        }
+
+        /* Seat Backrest (facing forward toward driver) */
+        .seat-backrest {
+            position: absolute;
+            bottom: 3px;
+            left: 7px;
+            right: 7px;
+            height: 6px;
+            border-radius: 3px;
+            background: #e2e8f0;
+            transition: background-color 0.15s ease;
+        }
+
+        /* Vacant Hover & Focus */
+        .seat.vacant:hover {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+            color: var(--accent);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(15, 118, 110, 0.12);
+        }
+
+        .seat.vacant:hover .seat-backrest {
+            background: #99f6e4;
+        }
+
+        .seat:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .seat.vacant:active {
+            transform: translateY(0);
+        }
+
+        /* Selected State */
+        .seat.selected {
+            background: var(--seat-selected-bg);
+            border-color: var(--seat-selected-bg);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(15, 118, 110, 0.28);
+            transform: translateY(-1px);
+        }
+
+        .seat.selected .seat-backrest {
+            background: var(--seat-selected-back);
+        }
+
+        /* Booked State */
+        .seat.booked {
+            background: var(--seat-booked-bg);
+            border-color: var(--seat-booked-border);
+            color: var(--seat-booked-text);
+            cursor: not-allowed;
+        }
+
+        .seat.booked .seat-backrest {
+            background: #e2e8f0;
+        }
+
+        .seat.booked .seat-number {
+            text-decoration: line-through;
+            opacity: 0.75;
+        }
+
+        /* Right Column: Booking Summary Panel */
+        .summary-card {
+            padding: 24px;
+            position: sticky;
+            top: 88px;
+        }
+
+        .summary-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .summary-subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .summary-section {
+            padding: 16px 0;
+            border-top: 1px solid var(--border-light);
+        }
+
+        .section-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .clear-link {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: none;
+            letter-spacing: 0;
+            cursor: pointer;
+            padding: 2px 4px;
+        }
+
+        .clear-link:hover {
+            color: var(--danger);
+        }
+
+        .empty-state {
+            background: var(--bg-subtle);
+            border: 1px dashed var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 20px 16px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .selected-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .selected-chip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+        }
+
+        .chip-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chip-badge {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: var(--accent-soft);
+            border: 1px solid var(--accent-border);
+            color: var(--accent);
+            font-weight: 700;
+            font-size: 12px;
+            display: grid;
+            place-items: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .chip-meta strong {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .chip-meta span {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .chip-remove {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            display: grid;
+            place-items: center;
+            transition: color 0.15s, background 0.15s;
+        }
+
+        .chip-remove:hover {
+            color: var(--danger);
+            background: var(--danger-bg);
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .stats-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .stats-row strong {
+            color: var(--text-primary);
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Primary Action Button */
+        .btn-primary {
+            width: 100%;
+            margin-top: 20px;
+            padding: 12px 18px;
+            border-radius: var(--radius-md);
+            border: none;
+            background: var(--text-primary);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #1f2937;
+        }
+
+        .btn-primary:active:not(:disabled) {
+            transform: scale(0.99);
+        }
+
+        .btn-primary:disabled {
+            background: #e5e7eb;
+            color: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .helper-note {
+            margin-top: 12px;
+            font-size: 12px;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 50;
+            max-width: 360px;
+        }
+
+        .toast {
+            background: var(--text-primary);
+            color: #ffffff;
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-float);
+            font-size: 13px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideUp 0.22s ease-out;
+        }
+
+        .toast.error {
+            background: #991b1b;
+        }
+
+        .toast.success {
+            background: #065f46;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Responsive */
+        @media (max-width: 860px) {
+            .container {
+                grid-template-columns: 1fr;
+                margin-top: 20px;
+                padding: 0 16px 40px;
+            }
+            .summary-card {
+                position: static;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/>
+                        <path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/>
+                        <circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>Express Coach Booking</h1>
+                    <p>AC Seater &middot; 2+2 Cabin Layout</p>
+                </div>
+            </div>
+
+            <div class="availability-pill" id="availability-pill">
+                <span class="status-dot"></span>
+                <span id="available-count-text">Loading availability...</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Left: Bus Seat Map -->
+        <section class="card deck-card" aria-label="Bus seat map">
+            <div class="deck-header">
+                <h2>Select Seats</h2>
+                <span>Front of bus at top</span>
+            </div>
+
+            <div class="legend" aria-label="Seat status legend">
+                <div class="legend-item">
+                    <span class="legend-swatch vacant"></span> Available
+                </div>
+                <div class="legend-item">
+                    <span class="legend-swatch selected"></span> Selected
+                </div>
+                <div class="legend-item">
+                    <span class="legend-swatch booked"></span> Booked
+                </div>
+            </div>
+
+            <div class="bus-chassis">
+                <div class="cockpit">
+                    <span class="door-tag">Entry</span>
+                    <div class="driver-area" title="Driver Cabin">
+                        <span>Driver</span>
+                        <svg class="steering-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"/>
+                            <circle cx="12" cy="12" r="2"/>
+                            <path d="M12 14v7"/>
+                            <path d="M10.2 11 3.5 9"/>
+                            <path d="M13.8 11 20.5 9"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="bus-layout">
+                    {% for seat_id, state in seats.items() %}
+                        <button
+                            type="button"
+                            class="seat {{ state }}"
+                            id="seat-{{ seat_id }}"
+                            data-seat-id="{{ seat_id }}"
+                            onclick="toggleSeat({{ seat_id }})"
+                            aria-label="Seat {{ seat_id }}, {{ state }}"
+                            {% if state == 'booked' %}disabled{% endif %}>
+                            <span class="seat-number">{{ seat_id }}</span>
+                            <span class="seat-backrest" aria-hidden="true"></span>
+                        </button>
+
+                        {% if loop.index % 4 == 2 %}
+                            <div class="aisle-spacer" aria-hidden="true">
+                                {% if loop.index == 10 %}
+                                    <span class="aisle-label">AISLE</span>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+
+        <!-- Right: Booking Summary -->
+        <aside class="card summary-card" aria-label="Booking summary">
+            <h2 class="summary-title">Booking Summary</h2>
+            <p class="summary-subtitle">Click any available seat to add it to your reservation.</p>
+
+            <div class="summary-section">
+                <div class="section-label">
+                    <span>Selected Seats</span>
+                    <button type="button" class="clear-link" id="clear-btn" onclick="clearSelection()" hidden>Clear all</button>
+                </div>
+
+                <div id="empty-state" class="empty-state">
+                    No seats selected yet.
+                </div>
+                <div id="selected-list" class="selected-list" hidden></div>
+            </div>
+
+            <div class="summary-section">
+                <div class="stats-row">
+                    <span>Total Seats in Coach</span>
+                    <strong id="stat-total">0</strong>
+                </div>
+                <div class="stats-row">
+                    <span>Available Now</span>
+                    <strong id="stat-vacant">0</strong>
+                </div>
+                <div class="stats-row">
+                    <span>Already Booked</span>
+                    <strong id="stat-booked">0</strong>
+                </div>
+            </div>
+
+            <button type="button" class="btn-primary" id="confirm-btn" onclick="confirmBooking()" disabled>
+                Select a seat to continue
+            </button>
+            <p class="helper-note">Seats are reserved immediately upon confirmation.</p>
+        </aside>
+    </main>
+
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+    <script>
+        const selectedSeats = new Set();
+
+        function getSeatPosition(seatId) {
+            const mod = seatId % 4;
+            return (mod === 1 || mod === 0) ? 'Window Seat' : 'Aisle Seat';
+        }
+
+        function getSeatRow(seatId) {
+            return Math.ceil(seatId / 4);
+        }
+
+        function updateStats() {
+            const allSeats = document.querySelectorAll('.seat');
+            const bookedSeats = document.querySelectorAll('.seat.booked');
+            const total = allSeats.length;
+            const booked = bookedSeats.length;
+            const vacant = total - booked;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-vacant').textContent = vacant;
+            document.getElementById('stat-booked').textContent = booked;
+            document.getElementById('available-count-text').textContent = `${vacant} of ${total} seats available`;
+        }
+
+        function toggleSeat(seatId) {
+            const btn = document.getElementById(`seat-${seatId}`);
+            if (!btn || btn.classList.contains('booked')) return;
+
+            if (selectedSeats.has(seatId)) {
+                selectedSeats.delete(seatId);
+                btn.classList.remove('selected');
+                btn.classList.add('vacant');
+                btn.setAttribute('aria-pressed', 'false');
+            } else {
+                selectedSeats.add(seatId);
+                btn.classList.remove('vacant');
+                btn.classList.add('selected');
+                btn.setAttribute('aria-pressed', 'true');
+            }
+
+            renderSummary();
+        }
+
+        function clearSelection() {
+            selectedSeats.forEach(seatId => {
+                const btn = document.getElementById(`seat-${seatId}`);
+                if (btn && !btn.classList.contains('booked')) {
+                    btn.classList.remove('selected');
+                    btn.classList.add('vacant');
+                    btn.setAttribute('aria-pressed', 'false');
+                }
+            });
+            selectedSeats.clear();
+            renderSummary();
+        }
+
+        function renderSummary() {
+            const listEl = document.getElementById('selected-list');
+            const emptyEl = document.getElementById('empty-state');
+            const clearBtn = document.getElementById('clear-btn');
+            const confirmBtn = document.getElementById('confirm-btn');
+
+            const sorted = Array.from(selectedSeats).sort((a, b) => a - b);
+
+            if (sorted.length === 0) {
+                emptyEl.hidden = false;
+                listEl.hidden = true;
+                listEl.innerHTML = '';
+                clearBtn.hidden = true;
+                confirmBtn.disabled = true;
+                confirmBtn.textContent = 'Select a seat to continue';
+                return;
+            }
+
+            emptyEl.hidden = true;
+            listEl.hidden = false;
+            clearBtn.hidden = false;
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = sorted.length === 1
+                ? `Confirm Seat ${sorted[0]}`
+                : `Confirm ${sorted.length} Seats`;
+
+            listEl.innerHTML = sorted.map(seatId => `
+                <div class="selected-chip">
+                    <div class="chip-info">
+                        <div class="chip-badge">${seatId}</div>
+                        <div class="chip-meta">
+                            <strong>Seat ${seatId}</strong>
+                            <span>Row ${getSeatRow(seatId)} &middot; ${getSeatPosition(seatId)}</span>
+                        </div>
+                    </div>
+                    <button type="button" class="chip-remove" onclick="toggleSeat(${seatId})" aria-label="Remove seat ${seatId}">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        async function confirmBooking() {
+            const seatsToBook = Array.from(selectedSeats).sort((a, b) => a - b);
+            if (seatsToBook.length === 0) return;
+
+            const confirmBtn = document.getElementById('confirm-btn');
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = 'Confirming...';
+
+            const bookedNow = [];
+
+            for (const seatId of seatsToBook) {
+                try {
+                    const response = await fetch('/book', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ seat_id: seatId })
+                    });
+                    const data = await response.json();
+                    const btn = document.getElementById(`seat-${seatId}`);
+
+                    if (response.ok && data.status === 'success') {
+                        btn.classList.remove('vacant', 'selected');
+                        btn.classList.add('booked');
+                        btn.disabled = true;
+                        btn.setAttribute('aria-label', `Seat ${seatId}, booked`);
+                        selectedSeats.delete(seatId);
+                        bookedNow.push(seatId);
+                    } else {
+                        // Sync UI if seat was taken by someone else
+                        btn.classList.remove('vacant', 'selected');
+                        btn.classList.add('booked');
+                        btn.disabled = true;
+                        selectedSeats.delete(seatId);
+                        showToast(`Seat ${seatId}: ${data.message}`, 'error');
+                    }
+                } catch (err) {
+                    console.error('Booking error:', err);
+                    showToast(`Network error while booking Seat ${seatId}.`, 'error');
+                }
+            }
+
+            if (bookedNow.length === 1) {
+                showToast(`Seat ${bookedNow[0]} successfully booked.`, 'success');
+            } else if (bookedNow.length > 1) {
+                showToast(`Seats ${bookedNow.join(', ')} successfully booked.`, 'success');
+            }
+
+            updateStats();
+            renderSummary();
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3500);
+        }
+
+        // Initialize counts on page load
+        updateStats();
+    </script>
+</body>
+</html>

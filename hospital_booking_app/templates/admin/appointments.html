@@ -1,0 +1,331 @@
+{% extends "base.html" %}
+
+{% block title %}Hospital Appointments Roster - Admin Portal | MediCare Health{% endblock %}
+
+{% block content %}
+<div class="py-8 bg-slate-50 min-h-screen">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        <!-- Top Header & CSV Export -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+                <div class="flex items-center gap-2">
+                    <a href="{{ url_for('admin_dashboard') }}" class="text-xs text-brand-600 font-bold hover:underline">
+                        &larr; Admin Dashboard
+                    </a>
+                    <span class="text-slate-300">/</span>
+                    <span class="text-xs text-slate-500 font-medium">Appointments Management</span>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
+                    Hospital Appointments Roster
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                    Filter, sort, re-assign doctors, update status, and download patient records.
+                </p>
+            </div>
+
+            <!-- Download Button -->
+            <div class="flex items-center gap-2">
+                <a href="{{ url_for('admin_export_csv', department=selected_dept, doctor_id=selected_doc, status=selected_status, q=search_q, sort_by=sort_by, sort_order=sort_order) }}"
+                   class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs sm:text-sm font-bold shadow transition flex items-center gap-2 active:scale-95">
+                    <i class="fa-solid fa-file-arrow-down text-base"></i> Download Appointment List (CSV)
+                </a>
+            </div>
+        </div>
+
+        <!-- Filter, Segregation & Sort Panel -->
+        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 mb-6">
+            <form action="{{ url_for('admin_appointments') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5">
+                
+                <!-- Search Query -->
+                <div class="lg:col-span-2">
+                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Search Patient / Problem</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                            <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                        </div>
+                        <input type="text" name="q" value="{{ search_q }}" placeholder="Patient name, phone, symptom..."
+                               class="w-full pl-9 pr-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:outline-none font-medium">
+                    </div>
+                </div>
+
+                <!-- Segregate by Specialty / Department -->
+                <div>
+                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Segregate Specialty</label>
+                    <select name="department" class="w-full px-3 py-2.5 text-xs rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none font-medium">
+                        <option value="">All Departments</option>
+                        {% for dept in departments %}
+                            <option value="{{ dept }}" {% if selected_dept == dept %}selected{% endif %}>{{ dept }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Filter by Status -->
+                <div>
+                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Appointment Status</label>
+                    <select name="status" class="w-full px-3 py-2.5 text-xs rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none font-medium">
+                        <option value="">All Statuses</option>
+                        <option value="Confirmed" {% if selected_status == 'Confirmed' %}selected{% endif %}>Confirmed</option>
+                        <option value="Pending" {% if selected_status == 'Pending' %}selected{% endif %}>Pending</option>
+                        <option value="Completed" {% if selected_status == 'Completed' %}selected{% endif %}>Completed</option>
+                        <option value="Cancelled" {% if selected_status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                    </select>
+                </div>
+
+                <!-- Sort Field -->
+                <div>
+                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Sort Field</label>
+                    <select name="sort_by" class="w-full px-3 py-2.5 text-xs rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none font-medium">
+                        <option value="appointment_date" {% if sort_by == 'appointment_date' %}selected{% endif %}>Appointment Date</option>
+                        <option value="patient_name" {% if sort_by == 'patient_name' %}selected{% endif %}>Patient Name</option>
+                        <option value="doctor_name" {% if sort_by == 'doctor_name' %}selected{% endif %}>Doctor Name</option>
+                        <option value="department" {% if sort_by == 'department' %}selected{% endif %}>Department</option>
+                        <option value="status" {% if sort_by == 'status' %}selected{% endif %}>Status</option>
+                    </select>
+                </div>
+
+                <!-- Sort Order & Apply -->
+                <div class="flex items-end gap-2">
+                    <div class="flex-grow">
+                        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Order</label>
+                        <select name="sort_order" class="w-full px-3 py-2.5 text-xs rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none font-medium">
+                            <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>Desc &darr;</option>
+                            <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>Asc &uarr;</option>
+                        </select>
+                    </div>
+                    <button type="submit" 
+                            class="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold shadow-2xs transition active:scale-95 shrink-0">
+                        Filter
+                    </button>
+                    {% if selected_dept or selected_doc or selected_status or search_q or sort_by != 'appointment_date' %}
+                        <a href="{{ url_for('admin_appointments') }}" class="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold transition" title="Clear Filters">
+                            <i class="fa-solid fa-rotate-left"></i>
+                        </a>
+                    {% endif %}
+                </div>
+
+            </form>
+        </div>
+
+        <!-- Appointments Table Card -->
+        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+            
+            <div class="p-5 bg-slate-50/80 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <span class="font-bold text-slate-800">
+                    Showing <span class="text-brand-600 font-extrabold">{{ appointments | length }}</span> matching appointment(s)
+                </span>
+                <span class="text-slate-400">
+                    Rule-segregated clinical triage records
+                </span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="bg-slate-100/70 text-slate-600 uppercase font-bold tracking-wider border-b border-slate-200">
+                        <tr>
+                            <th class="p-4">
+                                <a href="{{ url_for('admin_appointments', sort_by='appointment_date', sort_order='asc' if sort_order=='desc' else 'desc', department=selected_dept, status=selected_status, q=search_q) }}" 
+                                   class="flex items-center gap-1.5 hover:text-slate-900">
+                                    Date &amp; Ref
+                                    <i class="fa-solid fa-sort text-[10px]"></i>
+                                </a>
+                            </th>
+                            <th class="p-4">
+                                <a href="{{ url_for('admin_appointments', sort_by='patient_name', sort_order='asc' if sort_order=='desc' else 'desc', department=selected_dept, status=selected_status, q=search_q) }}" 
+                                   class="flex items-center gap-1.5 hover:text-slate-900">
+                                    Patient Information
+                                    <i class="fa-solid fa-sort text-[10px]"></i>
+                                </a>
+                            </th>
+                            <th class="p-4">Problem &amp; Rule Reason</th>
+                            <th class="p-4">
+                                <a href="{{ url_for('admin_appointments', sort_by='department', sort_order='asc' if sort_order=='desc' else 'desc', department=selected_dept, status=selected_status, q=search_q) }}" 
+                                   class="flex items-center gap-1.5 hover:text-slate-900">
+                                    Department
+                                    <i class="fa-solid fa-sort text-[10px]"></i>
+                                </a>
+                            </th>
+                            <th class="p-4">
+                                <a href="{{ url_for('admin_appointments', sort_by='doctor_name', sort_order='asc' if sort_order=='desc' else 'desc', department=selected_dept, status=selected_status, q=search_q) }}" 
+                                   class="flex items-center gap-1.5 hover:text-slate-900">
+                                    Assigned Doctor
+                                    <i class="fa-solid fa-sort text-[10px]"></i>
+                                </a>
+                            </th>
+                            <th class="p-4">
+                                <a href="{{ url_for('admin_appointments', sort_by='status', sort_order='asc' if sort_order=='desc' else 'desc', department=selected_dept, status=selected_status, q=search_q) }}" 
+                                   class="flex items-center gap-1.5 hover:text-slate-900">
+                                    Status
+                                    <i class="fa-solid fa-sort text-[10px]"></i>
+                                </a>
+                            </th>
+                            <th class="p-4 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for apt in appointments %}
+                            <tr class="hover:bg-slate-50/70 transition">
+                                
+                                <!-- Date & Ref -->
+                                <td class="p-4 align-top">
+                                    <span class="font-mono font-bold text-brand-700 block">{{ apt.appointment_number }}</span>
+                                    <span class="text-slate-900 font-extrabold flex items-center gap-1 mt-1">
+                                        <i class="fa-solid fa-calendar-day text-slate-400"></i> {{ apt.appointment_date }}
+                                    </span>
+                                    <span class="text-slate-500 text-[11px] flex items-center gap-1 font-medium mt-0.5">
+                                        <i class="fa-solid fa-clock text-slate-400"></i> {{ apt.time_slot }}
+                                    </span>
+                                </td>
+
+                                <!-- Patient Information -->
+                                <td class="p-4 align-top">
+                                    <p class="font-extrabold text-slate-900 text-sm">{{ apt.patient_name }}</p>
+                                    <p class="text-slate-500 mt-0.5 font-medium">{{ apt.patient_age }} yrs &bull; {{ apt.patient_gender }}</p>
+                                    <p class="text-slate-600 font-mono mt-0.5 flex items-center gap-1">
+                                        <i class="fa-solid fa-phone text-slate-400 text-[10px]"></i> {{ apt.patient_phone }}
+                                    </p>
+                                </td>
+
+                                <!-- Problem & Rule Reason -->
+                                <td class="p-4 align-top max-w-xs">
+                                    <p class="text-slate-800 font-medium">"{{ apt.problem_description }}"</p>
+                                    <p class="text-[11px] text-teal-800 bg-teal-50 border border-teal-200 rounded-xl p-2 mt-1.5 leading-tight">
+                                        <i class="fa-solid fa-microchip mr-1 text-teal-600"></i> {{ apt.triage_reason }}
+                                    </p>
+                                </td>
+
+                                <!-- Department -->
+                                <td class="p-4 align-top">
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-brand-50 text-brand-700 border border-brand-200">
+                                        {{ apt.department }}
+                                    </span>
+                                </td>
+
+                                <!-- Assigned Doctor with Reassign Action -->
+                                <td class="p-4 align-top">
+                                    <p class="font-extrabold text-slate-900 text-sm">{{ apt.doctor_name }}</p>
+                                    <p class="text-slate-500 text-[11px] font-medium">{{ apt.doctor_specialization }}</p>
+                                    
+                                    <button type="button" 
+                                            onclick="openChangeDoctorModal('{{ apt.id }}', '{{ apt.patient_name }}', '{{ apt.doctor_id }}', '{{ apt.department }}')"
+                                            class="mt-2 text-xs font-bold text-brand-600 hover:text-brand-800 hover:underline flex items-center gap-1">
+                                        <i class="fa-solid fa-user-pen text-[11px]"></i> Change Doctor
+                                    </button>
+                                </td>
+
+                                <!-- Status with fast inline dropdown -->
+                                <td class="p-4 align-top">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold {% if apt.status == 'Confirmed' %}bg-emerald-50 text-emerald-700 border border-emerald-200{% elif apt.status == 'Completed' %}bg-sky-50 text-sky-700 border border-sky-200{% elif apt.status == 'Cancelled' %}bg-rose-50 text-rose-700 border border-rose-200{% else %}bg-amber-50 text-amber-800 border border-amber-200{% endif %}">
+                                        <span class="w-1.5 h-1.5 rounded-full {% if apt.status == 'Confirmed' %}bg-emerald-500{% elif apt.status == 'Completed' %}bg-sky-500{% elif apt.status == 'Cancelled' %}bg-rose-500{% else %}bg-amber-500{% endif %} mr-1.5"></span>
+                                        {{ apt.status }}
+                                    </span>
+
+                                    <form action="{{ url_for('admin_change_status', apt_id=apt.id) }}" method="POST" class="mt-2">
+                                        <select name="status" onchange="this.form.submit()" 
+                                                class="text-[11px] py-1 px-2 rounded-lg border border-slate-300 bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-brand-500 font-medium">
+                                            <option value="" disabled selected>Update</option>
+                                            <option value="Confirmed">Confirmed</option>
+                                            <option value="Completed">Completed</option>
+                                            <option value="Cancelled">Cancelled</option>
+                                        </select>
+                                    </form>
+                                </td>
+
+                                <!-- Actions -->
+                                <td class="p-4 align-top text-right">
+                                    <a href="{{ url_for('booking_confirmation', appointment_number=apt.appointment_number) }}" target="_blank"
+                                       class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 transition">
+                                        <i class="fa-solid fa-receipt text-slate-400"></i> Pass
+                                    </a>
+                                </td>
+
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="p-12 text-center text-slate-400">
+                                    <i class="fa-solid fa-inbox text-3xl mb-2 text-slate-300 block"></i>
+                                    No appointments match your filters or search query.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<!-- CHANGE DOCTOR MODAL -->
+<div id="change-doctor-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+        <div class="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-100">
+            <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-user-pen text-brand-600"></i> Change Assigned Doctor
+            </h3>
+            <button type="button" onclick="closeChangeDoctorModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+            Reassign patient <strong id="modal-patient-name" class="text-slate-900"></strong> to another doctor:
+        </p>
+
+        <form id="change-doctor-form" method="POST" class="space-y-4">
+            <div>
+                <label for="doctor_id" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Select Specialist Doctor
+                </label>
+                <select id="modal-doctor-select" name="doctor_id" required
+                        class="w-full p-3 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 font-medium">
+                    {% for doc in all_doctors %}
+                        <option value="{{ doc.id }}">
+                            {{ doc.name }} &bull; {{ doc.department }} ({{ "Available" if doc.is_available else "On Leave" }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="pt-3 flex justify-end gap-2.5 border-t border-slate-100">
+                <button type="button" onclick="closeChangeDoctorModal()" 
+                        class="px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                    Cancel
+                </button>
+                <button type="submit" 
+                        class="px-5 py-2.5 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow transition">
+                    Confirm Reassignment
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const modal = document.getElementById("change-doctor-modal");
+    const modalPatientName = document.getElementById("modal-patient-name");
+    const modalDoctorSelect = document.getElementById("modal-doctor-select");
+    const changeDoctorForm = document.getElementById("change-doctor-form");
+
+    function openChangeDoctorModal(aptId, patientName, currentDocId, department) {
+        modalPatientName.textContent = patientName;
+        changeDoctorForm.action = `/admin/appointments/${aptId}/change-doctor`;
+        modalDoctorSelect.value = currentDocId;
+        modal.classList.remove("hidden");
+    }
+
+    function closeChangeDoctorModal() {
+        modal.classList.add("hidden");
+    }
+
+    window.addEventListener("click", (e) => {
+        if (e.target === modal) {
+            closeChangeDoctorModal();
+        }
+    });
+</script>
+{% endblock %}

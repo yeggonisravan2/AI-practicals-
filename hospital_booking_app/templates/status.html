@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Track Appointment Status - MediCare Health{% endblock %}
+
+{% block content %}
+<div class="py-12 bg-slate-50 min-h-screen">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        <!-- Search Header -->
+        <div class="text-center max-w-xl mx-auto mb-8">
+            <div class="w-14 h-14 bg-brand-100 text-brand-600 rounded-3xl flex items-center justify-center text-2xl mx-auto mb-3 shadow-sm ring-8 ring-brand-50/60">
+                <i class="fa-solid fa-magnifying-glass-waveform"></i>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Check Appointment Status &amp; Pass</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                Enter your registered mobile phone number or your appointment ID (e.g., <code>APT-2026...</code>) to view status, room details, and print passes.
+            </p>
+        </div>
+
+        <!-- Search Card -->
+        <div class="bg-white p-6 rounded-3xl border border-slate-200/90 shadow-sm mb-8 max-w-2xl mx-auto">
+            <form action="{{ url_for('check_status') }}" method="POST" class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-grow">
+                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                    </div>
+                    <input type="text" name="search_query" required value="{{ query }}"
+                           placeholder="Enter Mobile Number (e.g. 98110...) or APT ID"
+                           class="w-full pl-11 pr-4 py-3.5 text-sm rounded-2xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition placeholder:text-slate-400 font-medium">
+                </div>
+                <button type="submit" 
+                        class="px-7 py-3.5 bg-gradient-to-r from-brand-600 to-teal-600 hover:from-brand-700 hover:to-teal-700 text-white rounded-2xl text-xs sm:text-sm font-bold shadow transition active:scale-95 shrink-0 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-search"></i> Search Records
+                </button>
+            </form>
+        </div>
+
+        <!-- Search Results -->
+        {% if searched %}
+            <div class="space-y-4 max-w-3xl mx-auto">
+                <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+                    <h2 class="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                        Search Results for <span class="text-slate-900">"{{ query }}"</span>
+                    </h2>
+                    <span class="text-xs font-bold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-full border border-brand-200">
+                        {{ appointments | length }} record(s) found
+                    </span>
+                </div>
+
+                {% if appointments %}
+                    <div class="grid grid-cols-1 gap-4">
+                        {% for apt in appointments %}
+                            <div class="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-sm card-hover">
+                                
+                                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 pb-4 border-b border-slate-100">
+                                    <div class="flex items-center gap-3">
+                                        <span class="font-mono text-sm font-extrabold text-brand-700 bg-brand-50 px-3 py-1 rounded-xl border border-brand-200">
+                                            {{ apt.appointment_number }}
+                                        </span>
+                                        <span class="text-xs text-slate-400 font-medium">
+                                            Booked: {{ apt.created_at[:10] if apt.created_at else '' }}
+                                        </span>
+                                    </div>
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold {% if apt.status == 'Confirmed' %}bg-emerald-50 text-emerald-700 border border-emerald-200{% elif apt.status == 'Completed' %}bg-sky-50 text-sky-700 border border-sky-200{% elif apt.status == 'Cancelled' %}bg-rose-50 text-rose-700 border border-rose-200{% else %}bg-amber-50 text-amber-800 border border-amber-200{% endif %}">
+                                        <span class="w-1.5 h-1.5 rounded-full {% if apt.status == 'Confirmed' %}bg-emerald-500{% elif apt.status == 'Completed' %}bg-sky-500{% elif apt.status == 'Cancelled' %}bg-rose-500{% else %}bg-amber-500{% endif %} mr-1.5"></span>
+                                        {{ apt.status }}
+                                    </span>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-4 text-xs">
+                                    <div>
+                                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">Patient Details</span>
+                                        <p class="font-extrabold text-slate-900 text-sm">{{ apt.patient_name }}</p>
+                                        <p class="text-slate-500 font-mono mt-0.5"><i class="fa-solid fa-phone text-slate-400 mr-1 text-[10px]"></i>{{ apt.patient_phone }}</p>
+                                    </div>
+
+                                    <div>
+                                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">Assigned Specialist</span>
+                                        <p class="font-extrabold text-slate-900 text-sm">{{ apt.doctor_name }}</p>
+                                        <p class="text-brand-600 font-bold mt-0.5">{{ apt.doctor_department }} &bull; {{ apt.doctor_specialization }}</p>
+                                    </div>
+
+                                    <div>
+                                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">Scheduled Slot</span>
+                                        <p class="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
+                                            <i class="fa-solid fa-calendar-day text-brand-500"></i> {{ apt.appointment_date }}
+                                        </p>
+                                        <p class="text-slate-600 flex items-center gap-1.5 mt-0.5 font-medium">
+                                            <i class="fa-solid fa-clock text-teal-600"></i> {{ apt.time_slot }}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs">
+                                    <p class="text-slate-600 max-w-md">
+                                        <strong class="text-slate-800">Problem:</strong> "{{ apt.problem_description }}"
+                                    </p>
+                                    <a href="{{ url_for('booking_confirmation', appointment_number=apt.appointment_number) }}" 
+                                       class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold transition flex items-center gap-1.5 shrink-0 shadow-2xs">
+                                        <span>View OPD Pass</span>
+                                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                                    </a>
+                                </div>
+
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-12 bg-white rounded-3xl border border-slate-200 p-8 shadow-sm">
+                        <div class="w-14 h-14 bg-slate-100 text-slate-400 rounded-3xl flex items-center justify-center text-2xl mx-auto mb-3">
+                            <i class="fa-solid fa-folder-open"></i>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-800">No Appointments Found</h3>
+                        <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                            We couldn't locate any records matching <strong>"{{ query }}"</strong>. Please double-check your phone number or appointment reference.
+                        </p>
+                        <a href="{{ url_for('book_appointment') }}" class="mt-4 inline-flex items-center px-5 py-2.5 text-xs font-bold text-white bg-brand-600 rounded-xl hover:bg-brand-700 transition">
+                            Book a New Appointment
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NovaChat — AI Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brand-mark">✳</div><span>nova<span class="brand-light">chat</span></span></div>
+    <button class="new-chat" id="newChat"><span>＋</span> New chat <kbd>⌘ K</kbd></button>
+    <div class="side-label">RECENTS</div>
+    <div class="chat-list" id="chatList"></div>
+    <div class="sidebar-bottom">
+      <div class="profile"><div class="avatar">N</div><div><b>NovaChat</b><small>Personal workspace</small></div><span class="more">···</span></div>
+      <div class="api-status" id="apiStatus"><i></i> Checking API connection…</div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <button class="mobile-menu" id="menuBtn" aria-label="Open menu">☰</button>
+      <div class="model-wrap"><span class="model-caption">MODEL</span><select id="modelSelect"><option value="openrouter/auto">OpenRouter Auto</option></select><span class="chevron">⌄</span></div>
+      <div class="top-actions"><button class="icon-btn" id="themeBtn" title="Toggle theme">◐</button><a class="docs-link" href="https://openrouter.ai/models" target="_blank" rel="noreferrer">Explore models ↗</a></div>
+    </header>
+    <section class="workspace">
+      <div class="welcome" id="welcome">
+        <div class="eyebrow"><span class="sparkle">✳</span> YOUR AI WORKSPACE</div>
+        <h1>Ideas start<br><span>somewhere.</span></h1>
+        <p>Ask anything. Explore everything. What can I help you with today?</p>
+        <div class="suggestions">
+          <button class="suggestion" data-prompt="Explain a complex topic in simple terms"><span>✧</span><b>Learn something</b><small>Break down a complex topic</small></button>
+          <button class="suggestion" data-prompt="Help me brainstorm a creative project idea"><span>⌁</span><b>Get creative</b><small>Explore fresh possibilities</small></button>
+          <button class="suggestion" data-prompt="Help me write clean, well-structured Python code"><span>⌘</span><b>Write code</b><small>Build and debug with AI</small></button>
+        </div>
+      </div>
+      <div class="messages" id="messages"></div>
+    </section>
+    <div class="composer-area">
+      <form class="composer" id="chatForm">
+        <textarea id="prompt" rows="1" placeholder="Message NovaChat…" autocomplete="off"></textarea>
+        <div class="composer-footer"><div class="composer-hint"><span>↵</span> to send · Shift + ↵ for new line</div><div class="composer-actions"><button type="button" class="tool-btn" id="clearBtn" title="Clear input">⌫</button><button class="send-btn" id="sendBtn" type="submit" aria-label="Send message">↑</button></div></div>
+      </form>
+      <p class="disclaimer">NovaChat can make mistakes. Verify important information.</p>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body></html>

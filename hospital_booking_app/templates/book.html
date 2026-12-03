@@ -1,0 +1,470 @@
+{% extends "base.html" %}
+
+{% block title %}Book Doctor Appointment - MediCare Health{% endblock %}
+
+{% block content %}
+<div class="py-10 bg-slate-50 min-h-screen">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        <!-- Welcoming Patient Header -->
+        <div class="max-w-3xl mb-8">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold mb-2">
+                <i class="fa-solid fa-heart-pulse text-teal-600"></i> Patient Appointment Booking
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+                Let's get you scheduled with the right specialist.
+            </h1>
+            <p class="text-sm sm:text-base text-slate-600 mt-1.5 leading-relaxed font-normal">
+                Please provide your details and describe what you are experiencing. Our rule-based clinical triage engine analyzes your symptoms in real-time to match you with the appropriate doctor.
+            </p>
+        </div>
+
+        <!-- 3-Step Visual Progress Bar -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs mb-8">
+            <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                
+                <div class="flex flex-col items-center gap-1.5">
+                    <div class="w-8 h-8 rounded-full bg-brand-600 text-white font-bold flex items-center justify-center text-xs shadow-sm">
+                        1
+                    </div>
+                    <span class="font-bold text-slate-900 text-[11px] sm:text-xs">Patient Details</span>
+                </div>
+
+                <div class="flex flex-col items-center gap-1.5">
+                    <div class="w-8 h-8 rounded-full bg-teal-600 text-white font-bold flex items-center justify-center text-xs shadow-sm">
+                        2
+                    </div>
+                    <span class="font-bold text-slate-900 text-[11px] sm:text-xs">Symptoms &amp; Triage</span>
+                </div>
+
+                <div class="flex flex-col items-center gap-1.5">
+                    <div class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center text-xs">
+                        3
+                    </div>
+                    <span class="font-semibold text-slate-500 text-[11px] sm:text-xs">Time &amp; Confirm</span>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Left Form Area (8 cols) -->
+            <div class="lg:col-span-8 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-8">
+                <form id="booking-form" action="{{ url_for('book_appointment') }}" method="POST" class="space-y-8">
+
+                    <!-- Section 1: Patient Personal Information -->
+                    <div>
+                        <div class="flex items-center gap-2.5 pb-3 mb-5 border-b border-slate-100">
+                            <div class="w-8 h-8 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center font-bold text-xs">
+                                <i class="fa-solid fa-user"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900">1. Patient Information</h2>
+                                <p class="text-xs text-slate-400">Tell us about the person seeking care</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Full Name -->
+                            <div class="sm:col-span-2">
+                                <label for="name" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                    Patient Full Name <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="text" id="name" name="name" required placeholder="e.g. Ramesh Kumar or Ananya Sharma"
+                                       class="w-full px-4 py-3 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition placeholder:text-slate-400">
+                            </div>
+
+                            <!-- Age -->
+                            <div>
+                                <label for="age" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                    Age (Years) <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="number" id="age" name="age" min="0" max="120" required placeholder="e.g. 34"
+                                       class="w-full px-4 py-3 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition placeholder:text-slate-400">
+                                <p class="text-[11px] text-teal-700 font-medium mt-1">
+                                    <i class="fa-solid fa-shield-heart text-teal-600 mr-1"></i> Pediatric Rule: Age &lt; 14 routes to Pediatrics.
+                                </p>
+                            </div>
+
+                            <!-- Gender -->
+                            <div>
+                                <label for="gender" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                    Gender <span class="text-rose-500">*</span>
+                                </label>
+                                <select id="gender" name="gender" required
+                                        class="w-full px-4 py-3 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition">
+                                    <option value="" disabled selected>Select Gender</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other / Prefer not to say</option>
+                                </select>
+                            </div>
+
+                            <!-- Phone Number -->
+                            <div>
+                                <label for="phone" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                    Mobile Phone Number <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                        <i class="fa-solid fa-phone text-xs"></i>
+                                    </div>
+                                    <input type="tel" id="phone" name="phone" required placeholder="9876543210"
+                                           class="w-full pl-9 pr-4 py-3 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition placeholder:text-slate-400">
+                                </div>
+                                <span class="text-[11px] text-slate-400 mt-1 block">Used for appointment confirmation SMS</span>
+                            </div>
+
+                            <!-- Email -->
+                            <div>
+                                <label for="email" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                    Email Address (Optional)
+                                </label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                        <i class="fa-solid fa-envelope text-xs"></i>
+                                    </div>
+                                    <input type="email" id="email" name="email" placeholder="patient@example.com"
+                                           class="w-full pl-9 pr-4 py-3 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition placeholder:text-slate-400">
+                                </div>
+                            </div>
+
+                            <!-- Address -->
+                            <div class="sm:col-span-2">
+                                <label for="address" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                    Residential Address / City
+                                </label>
+                                <input type="text" id="address" name="address" placeholder="e.g. 12th Main, Indiranagar, Bengaluru"
+                                       class="w-full px-4 py-3 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition placeholder:text-slate-400">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Clinical Symptoms & Problem Description -->
+                    <div>
+                        <div class="flex items-center justify-between pb-3 mb-5 border-b border-slate-100">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center font-bold text-xs">
+                                    <i class="fa-solid fa-notes-medical"></i>
+                                </div>
+                                <div>
+                                    <h2 class="text-base font-bold text-slate-900">2. Symptoms &amp; Chief Complaint</h2>
+                                    <p class="text-xs text-slate-400">Describe what you are experiencing in your own words</p>
+                                </div>
+                            </div>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-teal-50 text-teal-700 border border-teal-200">
+                                <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i> Live Triage Active
+                            </span>
+                        </div>
+
+                        <!-- Quick Symptom Category Pills -->
+                        <div class="mb-4">
+                            <p class="text-xs font-bold text-slate-700 mb-2">
+                                Common Concerns (Click to add to your description):
+                            </p>
+                            <div class="flex flex-wrap gap-2" id="symptom-tags">
+                                {% set common_symptoms = [
+                                    ('Chest pain & breathlessness', 'heart'),
+                                    ('Skin rash & itching', 'skin'),
+                                    ('Severe migraine & dizziness', 'head'),
+                                    ('Knee joint pain & swelling', 'joint'),
+                                    ('Fever & cold in child', 'pediatric'),
+                                    ('Earache & hearing loss', 'ent'),
+                                    ('Stomach ache & acid reflux', 'stomach'),
+                                    ('Blurred vision & eye strain', 'eye'),
+                                    ('Chronic cough & asthma', 'lung'),
+                                    ('General body fatigue & fever', 'general')
+                                ] %}
+                                {% for tag, cat in common_symptoms %}
+                                    <button type="button" 
+                                            class="symptom-tag text-xs px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700 transition cursor-pointer select-none font-medium flex items-center gap-1.5"
+                                            data-symptom="{{ tag }}">
+                                        <span>+</span> {{ tag }}
+                                    </button>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Complaint Description Textarea -->
+                        <div>
+                            <label for="problem-input" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                Describe Your Problem / Symptoms in Detail <span class="text-rose-500">*</span>
+                            </label>
+                            <textarea id="problem-input" name="problem" rows="4" required
+                                      placeholder="Tell us what you're feeling, when it started, and any severity (e.g., 'I have had continuous chest heaviness and shortness of breath since morning, accompanied by a rapid pulse...')"
+                                      class="w-full px-4 py-3 text-sm rounded-2xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition leading-relaxed placeholder:text-slate-400"></textarea>
+                            
+                            <div class="flex items-center justify-between text-xs text-slate-500 mt-2">
+                                <span><i class="fa-regular fa-lightbulb text-amber-500 mr-1"></i> Speak naturally. Our rule engine updates recommendations live as you type.</span>
+                                <span id="triage-status" class="text-teal-700 font-bold">Ready</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 3: Schedule Appointment -->
+                    <div>
+                        <div class="flex items-center gap-2.5 pb-3 mb-5 border-b border-slate-100">
+                            <div class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
+                                <i class="fa-solid fa-clock"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900">3. Select Appointment Schedule</h2>
+                                <p class="text-xs text-slate-400">Choose your preferred visit date and time window</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Date Selection -->
+                            <div>
+                                <label for="appointment_date" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                    Appointment Date <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="date" id="appointment_date" name="appointment_date" min="{{ today_date }}" value="{{ today_date }}" required
+                                       class="w-full px-4 py-3 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition font-medium">
+                            </div>
+
+                            <!-- Time Slot Selection -->
+                            <div>
+                                <label for="time_slot" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                    Preferred Time Slot <span class="text-rose-500">*</span>
+                                </label>
+                                <select id="time_slot" name="time_slot" required
+                                        class="w-full px-4 py-3 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition font-medium">
+                                    <option value="" disabled>Select Time Slot</option>
+                                    <optgroup label="Morning Consultations">
+                                        <option value="09:00 AM - 10:00 AM" selected>09:00 AM - 10:00 AM</option>
+                                        <option value="10:00 AM - 11:00 AM">10:00 AM - 11:00 AM</option>
+                                        <option value="11:00 AM - 12:00 PM">11:00 AM - 12:00 PM</option>
+                                    </optgroup>
+                                    <optgroup label="Afternoon Consultations">
+                                        <option value="01:00 PM - 02:00 PM">01:00 PM - 02:00 PM</option>
+                                        <option value="02:00 PM - 03:00 PM">02:00 PM - 03:00 PM</option>
+                                        <option value="03:00 PM - 04:00 PM">03:00 PM - 04:00 PM</option>
+                                    </optgroup>
+                                    <optgroup label="Evening Consultations">
+                                        <option value="05:00 PM - 06:00 PM">05:00 PM - 06:00 PM</option>
+                                        <option value="06:00 PM - 07:00 PM">06:00 PM - 07:00 PM</option>
+                                        <option value="07:00 PM - 08:00 PM">07:00 PM - 08:00 PM</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="text-xs text-slate-500">
+                            <i class="fa-solid fa-lock text-slate-400 mr-1"></i> Patient confidentiality &amp; data privacy fully protected.
+                        </div>
+                        <button type="submit" 
+                                class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-brand-600 via-teal-600 to-emerald-600 hover:from-brand-700 hover:to-emerald-700 text-white font-extrabold text-sm shadow-md shadow-brand-500/25 active:scale-95 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-circle-check text-base"></i> Confirm &amp; Generate OPD Pass
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+
+            <!-- Right Column: Interactive Clinical Triage Assistant (4 cols) -->
+            <div class="lg:col-span-4 sticky top-24 space-y-6">
+                
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-md p-6 overflow-hidden relative">
+                    
+                    <!-- Assistant Header -->
+                    <div class="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center text-xs font-bold">
+                                <i class="fa-solid fa-user-doctor"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900">Clinical Triage Guide</h3>
+                                <p class="text-[10px] text-slate-400">Rule-Based Clinical Intelligence</p>
+                            </div>
+                        </div>
+                        <span id="triage-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-slate-100 text-slate-600 border border-slate-200">
+                            General Match
+                        </span>
+                    </div>
+
+                    <!-- Matched Department Card -->
+                    <div class="bg-gradient-to-br from-brand-50/80 to-teal-50/50 p-4 rounded-2xl border border-brand-100 mb-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-extrabold text-brand-700 uppercase tracking-wider">Matched Department</span>
+                            <span class="w-2 h-2 rounded-full bg-teal-500 animate-ping"></span>
+                        </div>
+                        <h4 id="target-department" class="text-lg font-extrabold text-slate-900 mt-1">
+                            General Medicine
+                        </h4>
+                        <p id="target-sub" class="text-xs text-slate-600 mt-0.5">
+                            Primary evaluation and comprehensive clinical assessment.
+                        </p>
+                    </div>
+
+                    <!-- Humanized Clinical Reasoning -->
+                    <div class="mb-4">
+                        <p class="text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
+                            <i class="fa-solid fa-stethoscope text-teal-600"></i> Clinical Reasoning:
+                        </p>
+                        <div id="triage-reason-box" class="text-xs text-slate-600 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 leading-relaxed font-normal">
+                            <p id="triage-reason">
+                                Default Clinical Triage Rule: No specific organ-system keywords identified yet. Enter your symptoms or select a concern above to see real-time routing.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Recommended Specialist Doctors -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-slate-800 flex items-center gap-1">
+                                <i class="fa-solid fa-user-doctor text-brand-600 mr-1"></i> Available Doctors:
+                            </span>
+                            <span id="doc-count-badge" class="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-bold border border-emerald-200">
+                                Active on duty
+                            </span>
+                        </div>
+
+                        <div id="doctors-preview-list" class="space-y-2.5">
+                            <div class="p-3 rounded-2xl border border-slate-200 bg-slate-50/50 flex items-center justify-between text-xs">
+                                <div>
+                                    <p class="font-extrabold text-slate-800">Dr. Anand Kulkarni</p>
+                                    <p class="text-[11px] text-slate-500">Internal Medicine &bull; 19 yrs exp</p>
+                                    <p class="text-[10px] text-amber-500 font-bold mt-0.5"><i class="fa-solid fa-star"></i> 4.9 &bull; OPD Suite 101</p>
+                                </div>
+                                <div class="text-right">
+                                    <span class="font-bold text-emerald-700">₹500</span>
+                                    <span class="block text-[10px] text-slate-400">Consultation</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Admin Note -->
+                    <div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400 text-center">
+                        <i class="fa-solid fa-circle-info mr-1 text-slate-400"></i> The hospital administrator can adjust doctor assignment if needed.
+                    </div>
+                </div>
+
+                <!-- Emergency Contact Reassurance -->
+                <div class="bg-rose-50/90 rounded-3xl border border-rose-200/90 p-4 text-xs text-rose-900 flex items-start gap-3 shadow-2xs">
+                    <div class="w-8 h-8 rounded-xl bg-rose-200/80 text-rose-700 flex items-center justify-center shrink-0 mt-0.5">
+                        <i class="fa-solid fa-truck-medical text-sm"></i>
+                    </div>
+                    <div>
+                        <p class="font-extrabold text-rose-900">Immediate Medical Emergency?</p>
+                        <p class="text-rose-800 mt-0.5 leading-relaxed">
+                            If you are experiencing acute chest pain with sweating, stroke symptoms, severe bleeding, or sudden paralysis, please dial <a href="tel:1800633422" class="underline font-bold">1800-633-422</a> or visit our Emergency Department immediately.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const problemInput = document.getElementById("problem-input");
+        const ageInput = document.getElementById("age");
+        const symptomTags = document.querySelectorAll(".symptom-tag");
+        const targetDept = document.getElementById("target-department");
+        const targetSub = document.getElementById("target-sub");
+        const triageBadge = document.getElementById("triage-badge");
+        const triageReason = document.getElementById("triage-reason");
+        const doctorsList = document.getElementById("doctors-preview-list");
+        const triageStatus = document.getElementById("triage-status");
+
+        let debounceTimer;
+
+        symptomTags.forEach(tag => {
+            tag.addEventListener("click", () => {
+                const symptomText = tag.getAttribute("data-symptom");
+                const currentVal = problemInput.value.trim();
+                if (currentVal.length > 0) {
+                    problemInput.value = currentVal + ", " + symptomText;
+                } else {
+                    problemInput.value = symptomText;
+                }
+                tag.classList.toggle("bg-brand-600");
+                tag.classList.toggle("text-white");
+                tag.classList.toggle("border-brand-600");
+                fetchTriage();
+            });
+        });
+
+        function fetchTriage() {
+            triageStatus.innerHTML = `
+                <span class="inline-flex items-center text-brand-600 font-bold">
+                    Analyzing rules <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
+                </span>
+            `;
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => {
+                const problem = problemInput.value;
+                const age = ageInput.value;
+
+                fetch("{{ url_for('api_triage_preview') }}", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ problem: problem, age: age })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    triageStatus.textContent = "Rule match updated";
+                    if (data.status === "success") {
+                        const tr = data.triage;
+                        targetDept.textContent = tr.department;
+                        targetSub.textContent = tr.department_title;
+                        triageReason.textContent = tr.explanation;
+
+                        triageBadge.textContent = tr.confidence + " Match";
+                        triageBadge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ";
+                        if (tr.confidence === "High") {
+                            triageBadge.className += "bg-emerald-100 text-emerald-800 border border-emerald-300";
+                        } else if (tr.confidence === "Medium") {
+                            triageBadge.className += "bg-brand-100 text-brand-800 border border-brand-300";
+                        } else {
+                            triageBadge.className += "bg-slate-100 text-slate-600 border border-slate-300";
+                        }
+
+                        if (data.available_doctors && data.available_doctors.length > 0) {
+                            doctorsList.innerHTML = data.available_doctors.map(d => `
+                                <div class="p-3 rounded-2xl border border-slate-200 bg-slate-50/50 flex items-center justify-between text-xs hover:bg-white transition">
+                                    <div>
+                                        <p class="font-extrabold text-slate-800">${d.name}</p>
+                                        <p class="text-[11px] text-slate-500">${d.specialization}</p>
+                                        <p class="text-[10px] text-amber-500 font-bold mt-0.5">
+                                            <i class="fa-solid fa-star"></i> ${d.rating || '4.9'} &bull; ${d.room_no || 'OPD Suite'}
+                                        </p>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="font-bold text-emerald-700">₹${parseInt(d.fee)}</span>
+                                        <span class="block text-[10px] text-slate-400">${d.languages || 'English'}</span>
+                                    </div>
+                                </div>
+                            `).join("");
+                        } else {
+                            doctorsList.innerHTML = `
+                                <p class="text-xs text-amber-800 bg-amber-50 p-3 rounded-xl border border-amber-200">
+                                    No active doctor currently on duty in ${tr.department}. Will auto-route to General Medicine.
+                                </p>
+                            `;
+                        }
+                    }
+                })
+                .catch(err => {
+                    console.error("Triage error", err);
+                    triageStatus.textContent = "Ready";
+                });
+            }, 250);
+        }
+
+        problemInput.addEventListener("input", fetchTriage);
+        ageInput.addEventListener("input", fetchTriage);
+    });
+</script>
+{% endblock %}
